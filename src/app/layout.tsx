@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
-import { Manrope, Syne } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const syne = Syne({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
   variable: "--font-display",
   display: "swap",
 });
 
-const manrope = Manrope({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",
 });
@@ -35,16 +33,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${syne.variable} ${manrope.variable}`}>
+    <html lang="en" className={`${plusJakarta.variable} ${inter.variable}`}>
       <body className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] antialiased">
         {children}
         <Toaster
           position="bottom-right"
           toastOptions={{
             style: {
-              background: "#040D26",
+              background: "#07122B",
               color: "#FFFFFF",
-              border: "1px solid rgba(255,255,255,0.16)",
+              border: "1px solid rgba(255,255,255,0.14)",
+              borderRadius: "14px",
             },
           }}
         />

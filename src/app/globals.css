@@ -2,27 +2,30 @@
 
 :root {
   --bg: #ffffff;
-  --surface: #f4f7ff;
-  --surface-strong: #e6eeff;
-  --cobalt: #0047ff;
-  --cobalt-dark: #0035c4;
-  --navy: #040d26;
-  --navy-soft: #0a173d;
-  --ink: #040d26;
-  --ink-secondary: #435173;
-  --ink-muted: #6f7e9f;
-  --border: rgba(4, 13, 38, 0.12);
-  --border-strong: rgba(4, 13, 38, 0.22);
-  --accent: #0047ff;
+  --surface: #f7faff;
+  --surface-subtle: #f1f5fd;
+  --rail: #e5ebf6;
+  --border: #dce5f4;
+  --border-strong: #c2d2ee;
+  --ink: #0b1426;
+  --ink-muted: #7a8aa6;
+  --ink-secondary: #4c5d7a;
+  --accent: #1652f0;
+  --accent-hover: #0f41ca;
+  --accent-soft: #eef4ff;
   --accent-fg: #ffffff;
+  --navy: #07122b;
+  --navy-elevated: #0e1d40;
   color-scheme: light;
 }
 
 html {
-  scroll-padding-top: 6.5rem;
+  scroll-padding-top: 6rem;
   background-color: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-feature-settings: "cv03" 1, "cv04" 1, "cv11" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -36,6 +39,7 @@ html {
 body {
   background-color: var(--bg);
   color: var(--ink);
+  line-height: 1.5;
   overflow-x: clip;
 }
 
@@ -65,7 +69,7 @@ select {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 71, 255, 0.28);
+  background: rgba(22, 82, 240, 0.25);
   border-radius: 9999px;
 }
 
@@ -74,7 +78,7 @@ select {
 }
 
 .font-display {
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-display), var(--font-body), sans-serif;
 }
 
 .tabular-nums {
@@ -86,7 +90,7 @@ select {
   top: 0.75rem;
   left: 0.75rem;
   z-index: 100;
-  padding: 0.75rem 1.1rem;
+  padding: 0.75rem 1.15rem;
   border-radius: 9999px;
   background: var(--accent);
   color: #ffffff;
@@ -99,13 +103,109 @@ select {
   transform: translateY(0);
 }
 
-/* Editorial hairlines */
-.editorial-rule {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--accent) 0%,
-    var(--border) 18%,
-    var(--border) 100%
+/* Signature LaunchFolio Glossy Royal Blue Pill CTA */
+.btn-glossy-blue {
+  background: linear-gradient(180deg, #2b68ff 0%, #1652f0 58%, #0f42cf 100%);
+  border: 1px solid #0e3dc2;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(7, 18, 43, 0.22),
+    0 12px 24px -10px rgba(22, 82, 240, 0.62),
+    0 2px 6px rgba(11, 20, 38, 0.12);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease;
+}
+
+.btn-glossy-blue:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 2px rgba(7, 18, 43, 0.2),
+    0 16px 30px -10px rgba(22, 82, 240, 0.74),
+    0 4px 10px rgba(11, 20, 38, 0.14);
+}
+
+.btn-glossy-blue:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Glossy Royal Blue Service Icon Disc */
+.badge-glossy-blue {
+  background: linear-gradient(180deg, #2d6bff 0%, #1652f0 60%, #0d3ec7 100%);
+  border: 1px solid rgba(13, 62, 199, 0.85);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 3px rgba(7, 18, 43, 0.22),
+    0 10px 20px -8px rgba(22, 82, 240, 0.52);
+}
+
+/* Soft edge fade mask for logo & capability marquee */
+.marquee-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 10%,
+    #000 90%,
+    transparent 100%
   );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 10%,
+    #000 90%,
+    transparent 100%
+  );
+}
+
+@keyframes lf-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-lf-marquee {
+  animation: lf-marquee 28s linear infinite;
+}
+
+.animate-lf-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-lf-marquee {
+    animation: none;
+  }
+}
+
+/* Modern progressive-enhancement native accordion slide */
+details.lf-accordion summary {
+  list-style: none;
+}
+
+details.lf-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+details.lf-accordion::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+details.lf-accordion:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details.lf-accordion::details-content {
+    transition: block-size 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 280ms ease;
+    transition-behavior: allow-discrete;
+  }
 }
