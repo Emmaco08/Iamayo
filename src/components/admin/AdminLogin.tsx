@@ -40,16 +40,16 @@ export function AdminLogin() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#121212] px-5 py-12 text-[#f0f0f0]">
-      <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#18181a] p-8 shadow-xl">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#061233] px-5 py-12 text-white">
+      <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#0b1c47] p-8 shadow-2xl">
         <div className="flex items-center justify-between">
-          <SignatureLogo label="iamÅyo CMS" className="h-8 w-auto text-white" />
+          <SignatureLogo label="iamÅyo" inverted />
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-white/60 transition-colors hover:text-white"
+            className="inline-flex items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Live site</span>
+            <span>Back to site</span>
           </Link>
         </div>
 

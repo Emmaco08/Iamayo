@@ -1,37 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f0f0f0;
-  --surface: #e6e6e6;
-  --surface-elevated: #fafafa;
-  --ink: #121212;
-  --ink-secondary: rgba(18, 18, 18, 0.64);
-  --ink-quote: rgba(18, 18, 18, 0.42);
-  --border: rgba(18, 18, 18, 0.16);
-  --border-subtle: rgba(18, 18, 18, 0.08);
-  --accent: #1f67f1;
-  --accent-fg: #f5f5f5;
-  --radius-control: 10px;
-  --radius-card: 16px;
+  --bg: #ffffff;
+  --surface: #f3f7fe;
+  --surface-strong: #e7effd;
+  --navy: #081b4b;
+  --navy-deep: #051133;
+  --ink: #09132b;
+  --ink-secondary: #47587a;
+  --ink-muted: #6b7c9d;
+  --border: #dce6f7;
+  --border-strong: #c5d6f2;
+  --accent: #0f52ee;
+  --accent-hover: #0b41c2;
+  --accent-fg: #ffffff;
+  --radius-control: 12px;
+  --radius-card: 20px;
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  --bg: #121212;
-  --surface: #1a1a1a;
-  --surface-elevated: #202020;
-  --ink: #f0f0f0;
-  --ink-secondary: rgba(240, 240, 240, 0.68);
-  --ink-quote: rgba(240, 240, 240, 0.46);
-  --border: rgba(240, 240, 240, 0.16);
-  --border-subtle: rgba(240, 240, 240, 0.08);
-  --accent: #e0f11f;
-  --accent-fg: #121212;
-  color-scheme: dark;
-}
-
 html {
-  scroll-padding-top: 5.5rem;
+  scroll-padding-top: 6rem;
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-body), system-ui, -apple-system, sans-serif;
@@ -49,11 +38,8 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   overflow-x: clip;
-  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Themed browser surfaces */
 ::selection {
   background-color: var(--accent);
   color: var(--accent-fg);
@@ -76,17 +62,17 @@ select {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: var(--surface);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: #bfd0ee;
   border-radius: 9999px;
-  border: 2px solid var(--bg);
+  border: 2px solid var(--surface);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-secondary);
+  background: var(--accent);
 }
 
 .font-display {
@@ -97,7 +83,14 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-/* Skip link for keyboard navigation */
+/* Subtle architectural blueprint grid for the hero canvas */
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 82, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 82, 238, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;
@@ -116,8 +109,8 @@ select {
   transform: translateY(0);
 }
 
-/* Marquee animation (WCAG 2.2.2 pauseable + prefers-reduced-motion safe) */
-@keyframes marquee-left {
+/* Kinetic ticker (WCAG 2.2.2 pauseable + prefers-reduced-motion safe) */
+@keyframes ticker-scroll {
   from {
     transform: translate3d(0, 0, 0);
   }
@@ -126,76 +119,35 @@ select {
   }
 }
 
-@keyframes marquee-right {
-  from {
-    transform: translate3d(-50%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.marquee-mask {
+.ticker-mask {
   mask-image: linear-gradient(
     to right,
     transparent 0%,
-    black 8%,
-    black 92%,
+    black 7%,
+    black 93%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,
-    black 8%,
-    black 92%,
+    black 7%,
+    black 93%,
     transparent 100%
   );
 }
 
-.marquee-track-left,
-.marquee-track-right {
+.ticker-track {
   display: flex;
   width: max-content;
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .marquee-track-left {
-    animation: marquee-left 28s linear infinite;
-  }
-
-  .marquee-track-right {
-    animation: marquee-right 32s linear infinite;
+  .ticker-track {
+    animation: ticker-scroll 28s linear infinite;
   }
 }
 
-.marquee-paused .marquee-track-left,
-.marquee-paused .marquee-track-right {
+.ticker-paused .ticker-track {
   animation-play-state: paused;
-}
-
-/* Hero subtle entrance (renders visibly at rest under reduced motion) */
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero-enter {
-    animation: hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .hero-enter-delay-1 {
-    animation: hero-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
-  }
-
-  .hero-enter-delay-2 {
-    animation: hero-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
-  }
 }

@@ -1621,10 +1621,10 @@ export function AdminDashboard({ initialData, initialInquiries, username }: Prop
 
               {/* Theme & Ticker */}
               <div className="space-y-4 rounded-xl border border-white/10 bg-[#17171a] p-5">
-                <h2 className="text-sm font-semibold text-white">Theme Colors & Marquee</h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <h2 className="text-sm font-semibold text-white">Brand Accent & Ticker</h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="t-light" className={LABEL_CLASS}>Light mode accent</label>
+                    <label htmlFor="t-light" className={LABEL_CLASS}>Primary blue accent</label>
                     <div className="flex items-center gap-2">
                       <input
                         id="t-light"
@@ -1641,7 +1641,7 @@ export function AdminDashboard({ initialData, initialInquiries, username }: Prop
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="t-dark" className={LABEL_CLASS}>Dark mode accent</label>
+                    <label htmlFor="t-dark" className={LABEL_CLASS}>Secondary deep navy</label>
                     <div className="flex items-center gap-2">
                       <input
                         id="t-dark"
@@ -1656,23 +1656,6 @@ export function AdminDashboard({ initialData, initialInquiries, username }: Prop
                         className={INPUT_CLASS}
                       />
                     </div>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="t-default" className={LABEL_CLASS}>Default theme</label>
-                    <select
-                      id="t-default"
-                      value={settings.defaultTheme}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          defaultTheme: e.target.value === "dark" ? "dark" : "light",
-                        })
-                      }
-                      className={INPUT_CLASS}
-                    >
-                      <option value="light">Light (Gallery + Electric Blue)</option>
-                      <option value="dark">Dark (Obsidian + Chartreuse)</option>
-                    </select>
                   </div>
                 </div>
 

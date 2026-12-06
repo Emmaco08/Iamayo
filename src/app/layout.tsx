@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { Big_Shoulders, DM_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const bigShoulders = Big_Shoulders({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["700", "800", "900"],
+  weight: ["600", "700", "800"],
   variable: "--font-display",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-body",
@@ -37,25 +37,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bigShoulders.variable} ${dmSans.variable}`}
-      suppressHydrationWarning
+      className={`${bricolage.variable} ${jakarta.variable}`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("iamayo-theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();`,
-          }}
-        />
-      </head>
-      <body className="min-h-dvh antialiased">
+      <body className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] antialiased">
         {children}
         <Toaster
           position="bottom-right"
           toastOptions={{
             style: {
-              background: "var(--surface-elevated)",
-              color: "var(--ink)",
-              border: "1px solid var(--border)",
+              background: "#081B4B",
+              color: "#FFFFFF",
+              border: "1px solid rgba(255,255,255,0.14)",
             },
           }}
         />

@@ -1,68 +1,91 @@
 "use client";
 
-import React, { useEffect, useId, useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight, Check, Pause, Play, Send, X } from "lucide-react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Menu,
+  Pause,
+  Play,
+  Send,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { PortfolioData } from "@/lib/types";
 import { cn, safeHref } from "@/lib/utils";
-import { SignatureLogo } from "./SignatureLogo";
-import { SparkIcon } from "./SparkIcon";
-import { ThemeProvider, useTheme } from "./ThemeProvider";
+import { BrandWordmark } from "./SignatureLogo";
+import { BrandAccentProvider } from "./ThemeProvider";
 
-function SectionHeader({ title, id }: { title: string; id?: string }) {
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function SectionHeading({
+  title,
+  subtitle,
+  id,
+  inverted = false,
+}: {
+  title: string;
+  subtitle?: string;
+  id?: string;
+  inverted?: boolean;
+}) {
   return (
-    <div className="mb-12 flex items-center gap-6 sm:mb-14">
-      <h2
-        id={id}
-        className="font-display shrink-0 text-[2rem] leading-none font-extrabold tracking-[0.04em] text-[var(--accent)] uppercase sm:text-[2.25rem]"
-      >
-        {title}
-      </h2>
-      <div className="relative h-px flex-1 bg-[var(--border)]" aria-hidden="true">
-        <span className="absolute top-1/2 right-0 h-[2px] w-9 -translate-y-1/2 bg-[var(--accent)]" />
-      </div>
-    </div>
-  );
-}
-
-function ThemeToggleSwitch() {
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === "dark";
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isDark}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={toggleTheme}
-      className="group relative inline-flex h-11 w-[62px] items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--accent)]"
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.4 }}
+      transition={{ duration: 0.5, ease: EASE_OUT }}
+      className="mb-12 flex flex-col gap-3 sm:mb-14 md:flex-row md:items-end md:justify-between"
     >
-      <span
-        className={cn(
-          "relative flex h-7 w-14 items-center rounded-full border border-[var(--border)] p-1 transition-[background-color,border-color] duration-200",
-          isDark ? "bg-[#222222]" : "bg-[#dcdcdc]"
-        )}
-      >
+      <div className="flex items-center gap-4">
         <span
           className={cn(
-            "block h-5 w-5 rounded-full shadow-sm transition-transform duration-200 ease-out",
-            isDark
-              ? "translate-x-[26px] bg-[var(--accent)]"
-              : "translate-x-0 bg-[#ffffff]"
+            "h-8 w-1.5 rounded-full",
+            inverted ? "bg-white" : "bg-[var(--accent)]"
           )}
+          aria-hidden="true"
         />
-      </span>
-    </button>
+        <h2
+          id={id}
+          className={cn(
+            "font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-[2.65rem]",
+            inverted ? "text-white" : "text-[var(--ink)]"
+          )}
+        >
+          {title.charAt(0).toUpperCase() + title.slice(1).toLowerCase()}
+        </h2>
+      </div>
+      {subtitle && (
+        <p
+          className={cn(
+            "max-w-[42ch] text-sm leading-relaxed sm:text-[0.9375rem]",
+            inverted ? "text-white/75" : "text-[var(--ink-secondary)]"
+          )}
+        >
+          {subtitle}
+        </p>
+      )}
+    </motion.div>
   );
 }
 
 function PortfolioContent({ data }: { data: PortfolioData }) {
   const { settings, skills, projects, experiences, metrics, testimonials } = data;
-  const [menuOpen, setMenuOpen] = useState(false);
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string>("All");
 
   // Contact form state
   const formHeadingId = useId();
@@ -75,53 +98,93 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Scroll-linked motion hooks
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const portraitY = useTransform(heroScroll, [0, 1], [0, 42]);
+
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress: timelineScroll } = useScroll({
+    target: timelineRef,
+    offset: ["start 75%", "end 70%"],
+  });
+  const timelineScaleY = useSpring(timelineScroll, {
+    stiffness: 180,
+    damping: 28,
+  });
+
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") setMobileMenuOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [menuOpen]);
+  }, [mobileMenuOpen]);
 
   const navItems = [
-    { label: "Home", href: "#top", show: true },
-    { label: settings.aboutHeading, href: "#about", show: true },
+    { label: "About", href: "#about", show: true },
     {
-      label: settings.projectsHeading,
+      label: "Communities",
       href: "#projects",
       show: settings.showProjects && projects.length > 0,
     },
     {
-      label: settings.experienceHeading,
+      label: "Experience",
       href: "#experience",
       show: settings.showExperience && experiences.length > 0,
     },
     {
-      label: settings.reviewsHeading,
+      label: "Reviews",
       href: "#reviews",
       show: settings.showReviews && testimonials.length > 0,
     },
-    { label: settings.contactHeading, href: "#contact", show: true },
   ].filter((item) => item.show);
+
+  const projectCategories = useMemo(() => {
+    const unique = Array.from(
+      new Set(projects.map((p) => p.category.trim()).filter(Boolean))
+    );
+    return unique.length > 1 ? ["All", ...unique] : [];
+  }, [projects]);
+
+  const filteredProjects = useMemo(() => {
+    if (activeCategory === "All") return projects;
+    return projects.filter((p) => p.category.trim() === activeCategory);
+  }, [projects, activeCategory]);
 
   const marqueeWords =
     settings.marqueeWords.length >= 2
       ? settings.marqueeWords
       : ["MODERATION", "ENGAGEMENT", "SECURITY", "GROWTH"];
-  const repeatedMarquee = [...marqueeWords, ...marqueeWords, ...marqueeWords, ...marqueeWords];
+  const repeatedWords = [
+    ...marqueeWords,
+    ...marqueeWords,
+    ...marqueeWords,
+    ...marqueeWords,
+  ];
 
   const socialChannels = [
-    { short: "X", full: "X (Twitter)", url: settings.xUrl },
-    { short: "TG", full: "Telegram", url: settings.telegramUrl },
-    { short: "DC", full: "Discord", url: settings.discordUrl },
+    { short: "X", full: "X / Twitter", handle: settings.handle, url: settings.xUrl },
+    { short: "TG", full: "Telegram", handle: "t.me/ayoonchain", url: settings.telegramUrl },
+    { short: "DC", full: "Discord", handle: "Discord", url: settings.discordUrl },
   ].filter((s) => s.url && s.url.trim().length > 0);
 
   async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -179,474 +242,764 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
         Skip to main content
       </a>
 
-      {/* Sticky Editorial Header */}
-      <header
-        className={cn(
-          "sticky top-0 z-40 w-full transition-[background-color,border-color,backdrop-filter] duration-200",
-          scrolled
-            ? "border-b border-[var(--border-subtle)] bg-[var(--bg)]/88 backdrop-blur-md"
-            : "border-b border-transparent bg-transparent"
-        )}
-      >
-        <div className="mx-auto flex h-18 max-w-[1040px] items-center justify-between px-5 sm:h-20 sm:px-8">
-          {/* Left: Minimalist Editorial Menu Trigger */}
-          <nav aria-label="Primary" className="relative flex items-center">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-expanded={menuOpen}
-              aria-controls="site-nav-panel"
-              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-              className="inline-flex h-11 w-11 flex-col items-start justify-center gap-[5px] rounded-lg px-2 text-[var(--ink)] transition-opacity duration-150 hover:opacity-75"
-            >
-              {menuOpen ? (
-                <X className="mx-auto h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <>
-                  <span className="block h-[2px] w-6 bg-current" />
-                  <span className="block h-[2px] w-4 bg-current" />
-                  <span className="block h-[2px] w-5 bg-current" />
-                </>
-              )}
-            </button>
+      {/* Top Scroll Progress Indicator */}
+      <motion.div
+        style={{ scaleX: smoothProgress }}
+        className="fixed top-0 right-0 left-0 z-50 h-[3px] origin-left bg-[var(--accent)]"
+        aria-hidden="true"
+      />
 
-            {menuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  aria-hidden="true"
-                  onClick={() => setMenuOpen(false)}
-                />
-                <div
-                  id="site-nav-panel"
-                  className="absolute top-14 left-0 z-50 w-56 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 shadow-lg"
-                >
-                  <ul className="flex flex-col gap-1">
-                    {navItems.map((item) => (
-                      <li key={item.href}>
-                        <a
-                          href={item.href}
-                          onClick={() => setMenuOpen(false)}
-                          className="block rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface)] hover:text-[var(--accent)]"
-                        >
-                          {item.label.charAt(0).toUpperCase() +
-                            item.label.slice(1).toLowerCase()}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-2 border-t border-[var(--border-subtle)] pt-2">
-                    <Link
-                      href="/admin"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink-secondary)] transition-colors duration-150 hover:bg-[var(--surface)] hover:text-[var(--ink)]"
-                    >
-                      <span>CMS Studio</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </Link>
-                  </div>
-                </div>
-              </>
-            )}
-          </nav>
-
-          {/* Center: Handwritten Signature Mark */}
+      {/* Floating Blue & White Header (Zero CMS/Admin Links) */}
+      <header className="sticky top-0 z-40 w-full px-4 pt-4 sm:px-6">
+        <div
+          className={cn(
+            "mx-auto flex h-16 max-w-[1120px] items-center justify-between rounded-2xl px-4 transition-[background-color,border-color,box-shadow] duration-200 sm:px-6",
+            scrolled
+              ? "border border-[var(--border)] bg-white/92 shadow-[0_12px_36px_rgba(9,19,43,0.08)] backdrop-blur-md"
+              : "border border-transparent bg-white/75 backdrop-blur-sm"
+          )}
+        >
           <a
             href="#top"
-            className="inline-flex h-11 items-center px-2 text-[var(--ink)] transition-opacity duration-150 hover:opacity-80"
+            className="inline-flex min-h-[44px] items-center"
             aria-label={`${settings.displayName} home`}
           >
-            <SignatureLogo label={settings.signatureText} className="h-9 w-auto" />
+            <BrandWordmark label={settings.displayName} />
           </a>
 
-          {/* Right: Light / Dark Theme Switch */}
-          <ThemeToggleSwitch />
-        </div>
-      </header>
+          {/* Desktop Inline Navigation with Spring Hover Pill */}
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-1 md:flex"
+            onMouseLeave={() => setHoveredNav(null)}
+          >
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onMouseEnter={() => setHoveredNav(item.href)}
+                className="relative inline-flex min-h-[40px] items-center rounded-xl px-4 text-sm font-medium text-[var(--ink-secondary)] transition-colors duration-150 hover:text-[var(--accent)]"
+              >
+                {hoveredNav === item.href && (
+                  <motion.span
+                    layoutId="nav-hover-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-[var(--surface-strong)]"
+                  />
+                )}
+                <span>{item.label}</span>
+              </a>
+            ))}
+          </nav>
 
-      <main id="main-content">
-        {/* HERO SECTION */}
-        <section className="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-[1040px] flex-col items-center justify-center px-5 pt-6 pb-20 sm:px-8 sm:pt-8 sm:pb-28">
-          <div className="hero-enter relative flex w-full flex-col items-center justify-center select-none">
-            <h1 className="font-display flex flex-col items-center text-center text-[clamp(5.2rem,22vw,16.25rem)] leading-[0.84] font-black tracking-[-0.02em] text-[var(--accent)] uppercase">
-              <span>{settings.heroLine1}</span>
-              <span>{settings.heroLine2}</span>
-            </h1>
-
-            {/* Layered Centerpiece Oval Portrait */}
-            <div className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-              <div className="relative aspect-[3/4.1] w-[clamp(112px,23vw,236px)] overflow-hidden rounded-full bg-[#151822] shadow-[0_24px_56px_rgba(0,0,0,0.28)] ring-1 ring-black/15 dark:ring-white/15">
-                <img
-                  src={settings.portraitUrl}
-                  alt={`${settings.displayName}, ${settings.roleTitle}`}
-                  fetchPriority="high"
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="hero-enter-delay-1 mt-10 flex flex-col items-center text-center sm:mt-12">
-            <SparkIcon className="h-7 w-7 text-[var(--accent)]" />
-            <p className="mt-6 max-w-[44ch] text-[1.0625rem] leading-[1.65] text-[var(--ink)] sm:text-[1.25rem]">
-              {settings.heroIntro}
-            </p>
-          </div>
-
-          <div className="hero-enter-delay-2 mt-8 flex flex-col items-center gap-3">
-            <a
+          <div className="flex items-center gap-2">
+            <motion.a
               href="#contact"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3 text-[0.9375rem] font-semibold text-[var(--accent-fg)] transition-[transform,opacity] duration-150 hover:opacity-92 active:scale-[0.98]"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ duration: 0.16, ease: EASE_OUT }}
+              className="hidden min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(15,82,238,0.22)] transition-colors hover:bg-[var(--accent-hover)] md:inline-flex"
             >
               <span>{settings.heroCtaLabel}</span>
               <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </a>
-            {settings.availabilityText && (
-              <p className="text-sm text-[var(--ink-secondary)]">
-                {settings.availabilityText}
-              </p>
-            )}
+            </motion.a>
+
+            {/* Mobile Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-white text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
           </div>
-        </section>
+        </div>
 
-        {/* ABOUT & CORE SKILLS SECTION */}
-        <section id="about" className="mx-auto max-w-[1040px] px-5 py-20 sm:px-8 sm:py-28">
-          <SectionHeader title={settings.aboutHeading} id="about-heading" />
-
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
-            {/* Sticky Left Pull Quote */}
-            <div className="lg:col-span-6">
-              <p className="text-[2rem] leading-[1.18] font-semibold tracking-[-0.02em] text-[var(--ink-quote)] sm:text-[2.5rem] lg:sticky lg:top-28 lg:text-[2.85rem]">
-                {settings.aboutPullQuote}
-              </p>
-            </div>
-
-            {/* Right Bio + Solid-Accent Skill Cards */}
-            <div className="flex flex-col gap-10 lg:col-span-6">
-              <div className="space-y-4 text-[1.0625rem] leading-[1.75] text-[var(--ink)] max-w-[60ch]">
-                {settings.aboutBio
-                  .split(/\n+/)
-                  .filter(Boolean)
-                  .map((paragraph, idx) => (
-                    <p key={idx}>{paragraph}</p>
-                  ))}
-              </div>
-
-              {skills.length > 0 && (
-                <div className="flex flex-col gap-4">
-                  {skills.map((skill) => (
-                    <article
-                      key={skill.id}
-                      className="grid grid-cols-[1fr_auto] items-center gap-6 rounded-2xl bg-[var(--accent)] px-6 py-6 text-[var(--accent-fg)] transition-transform duration-200 hover:-translate-y-0.5 sm:px-7 sm:py-7"
+        {/* Animated Mobile Navigation Sheet (Zero Admin Links) */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.nav
+              id="mobile-nav-drawer"
+              aria-label="Mobile navigation"
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="mx-auto mt-2 max-w-[1120px] rounded-2xl border border-[var(--border)] bg-white p-4 shadow-[0_20px_50px_rgba(9,19,43,0.12)] md:hidden"
+            >
+              <ul className="flex flex-col gap-1">
+                {navItems.map((item) => (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[46px] items-center rounded-xl px-4 text-base font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent)]"
                     >
-                      <div className="min-w-0">
-                        <h3 className="text-[1.25rem] leading-tight font-semibold tracking-[-0.015em] sm:text-[1.375rem]">
-                          {skill.title}
-                        </h3>
-                        <p className="mt-2.5 text-[0.9375rem] leading-[1.6] opacity-90">
-                          {skill.description}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-5 self-stretch">
-                        <span
-                          className="h-full w-px bg-current opacity-20"
-                          aria-hidden="true"
-                        />
-                        <span className="tabular-nums text-[2.25rem] leading-none font-semibold tracking-[-0.02em] opacity-45 sm:text-[2.75rem]">
-                          {skill.percentage}%
-                        </span>
-                      </div>
-                    </article>
-                  ))}
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href="#contact"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white"
+              >
+                <span>{settings.heroCtaLabel}</span>
+                <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </a>
+            </motion.nav>
+          )}
+        </AnimatePresence>
+      </header>
+
+      <main id="main-content">
+        {/* ASYMMETRIC ARCHITECTURAL BLUE & WHITE HERO */}
+        <section
+          ref={heroRef}
+          className="blueprint-grid relative overflow-hidden pt-10 pb-20 sm:pt-14 sm:pb-28"
+        >
+          {/* Soft radial white fade so the blueprint grid dissolves cleanly */}
+          <div
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,#ffffff_88%)]"
+            aria-hidden="true"
+          />
+
+          <div className="relative mx-auto grid max-w-[1120px] grid-cols-1 items-center gap-12 px-5 sm:px-6 lg:grid-cols-12 lg:gap-10">
+            {/* Left Typography & Action Column */}
+            <div className="lg:col-span-7">
+              <h1 className="font-display text-[clamp(3.35rem,9vw,6.25rem)] leading-[0.94] font-extrabold tracking-[-0.04em] uppercase">
+                <span className="block overflow-hidden">
+                  <motion.span
+                    initial={{ y: "100%", opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.65, ease: EASE_OUT }}
+                    className="block text-[var(--ink)]"
+                  >
+                    {settings.heroLine1}
+                  </motion.span>
+                </span>
+                <span className="block overflow-hidden">
+                  <motion.span
+                    initial={{ y: "100%", opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.7, delay: 0.08, ease: EASE_OUT }}
+                    className="block text-[var(--accent)]"
+                  >
+                    {settings.heroLine2}
+                  </motion.span>
+                </span>
+              </h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.18, ease: EASE_OUT }}
+                className="mt-6 max-w-[48ch] text-[1.0625rem] leading-[1.7] text-[var(--ink-secondary)] sm:text-[1.1875rem]"
+              >
+                {settings.heroIntro}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.26, ease: EASE_OUT }}
+                className="mt-9 flex flex-wrap items-center gap-4"
+              >
+                <motion.a
+                  href="#contact"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT }}
+                  className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-xl bg-[var(--accent)] px-7 text-[0.9375rem] font-semibold text-white shadow-[0_12px_28px_rgba(15,82,238,0.26)] transition-colors hover:bg-[var(--accent-hover)]"
+                >
+                  <span>{settings.heroCtaLabel}</span>
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </motion.a>
+
+                <div className="flex items-center gap-2">
+                  {settings.xUrl && (
+                    <a
+                      href={safeHref(settings.xUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[52px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-4 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    >
+                      <span>{settings.handle}</span>
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  )}
+                  {settings.telegramUrl && (
+                    <a
+                      href={safeHref(settings.telegramUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[52px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-4 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    >
+                      <span>Telegram</span>
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
+              </motion.div>
+
+              {settings.availabilityText && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5, delay: 0.36 }}
+                  className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-[var(--ink-secondary)]"
+                >
+                  <ShieldCheck
+                    className="h-4 w-4 text-[var(--accent)]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>{settings.availabilityText}</span>
+                </motion.p>
               )}
             </div>
+
+            {/* Right Parallax Studio Portrait Frame */}
+            <motion.div
+              style={{ y: portraitY }}
+              initial={{ opacity: 0, scale: 0.96, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.14, ease: EASE_OUT }}
+              className="mx-auto w-full max-w-[420px] lg:col-span-5 lg:max-w-none"
+            >
+              <div className="relative overflow-hidden rounded-[28px] border border-[var(--border-strong)] bg-[var(--navy)] shadow-[0_32px_72px_rgba(8,27,75,0.18)]">
+                <div className="aspect-[4/4.85] w-full overflow-hidden">
+                  <img
+                    src={settings.portraitUrl}
+                    alt={`${settings.displayName}, ${settings.roleTitle}`}
+                    fetchPriority="high"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-[var(--navy)] px-6 py-4 text-white">
+                  <div>
+                    <p className="font-display text-base font-bold tracking-[-0.02em]">
+                      {settings.displayName}
+                    </p>
+                    <p className="text-xs text-white/70">
+                      {settings.roleTitle}
+                    </p>
+                  </div>
+                  {settings.location && (
+                    <span className="text-right text-xs font-medium text-[#93B8FF]">
+                      {settings.location}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
 
-        {/* COMMUNITIES / PROJECTS SECTION */}
+        {/* DEEP ROYAL COBALT METRICS & KINETIC TICKER BAND */}
+        {(settings.showMetrics || settings.showMarquee) && (
+          <section
+            aria-label="Community metrics and focus areas"
+            className="bg-[var(--navy)] text-white"
+          >
+            {settings.showMetrics && metrics.length > 0 && (
+              <div className="mx-auto grid max-w-[1120px] grid-cols-1 divide-y divide-white/12 px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
+                {metrics.map((metric, idx) => (
+                  <motion.div
+                    key={metric.id}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.4 }}
+                    transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
+                    className="flex flex-col items-start justify-center py-9 sm:px-8 sm:py-12 first:sm:pl-0"
+                  >
+                    <span className="font-display tabular-nums text-[2.75rem] leading-none font-extrabold tracking-[-0.03em] text-white sm:text-[3.5rem]">
+                      {metric.value}
+                    </span>
+                    <span className="mt-2.5 text-sm font-medium text-[#A9C5FF]">
+                      {metric.label}
+                    </span>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+
+            {settings.showMarquee && (
+              <div
+                className={cn(
+                  "border-t border-white/12 py-5",
+                  marqueePaused && "ticker-paused"
+                )}
+              >
+                <div className="mx-auto flex max-w-[1120px] items-center gap-4 px-5 sm:px-6">
+                  <div className="ticker-mask flex-1 overflow-hidden">
+                    <div className="ticker-track items-center gap-8">
+                      {repeatedWords.map((word, idx) => (
+                        <React.Fragment key={`kw-${idx}`}>
+                          <span className="font-display text-xl font-bold tracking-[0.06em] text-white/90 uppercase sm:text-2xl">
+                            {word}
+                          </span>
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6094FF]"
+                            aria-hidden="true"
+                          />
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMarqueePaused((p) => !p)}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-white/18 px-3 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
+                  >
+                    {marqueePaused ? (
+                      <>
+                        <Play className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Play</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Pause</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ABOUT & ANIMATED CAPABILITIES SECTION (PURE WHITE) */}
+        <section id="about" className="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-28">
+          <SectionHeading
+            title={settings.aboutHeading}
+            subtitle="Structured moderation, real community warmth, and round-the-clock server security."
+            id="about-heading"
+          />
+
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, ease: EASE_OUT }}
+              className="lg:col-span-6"
+            >
+              <p className="font-display text-[1.85rem] leading-[1.2] font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[2.35rem]">
+                {settings.aboutPullQuote}
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
+              className="space-y-4 text-[1.03125rem] leading-[1.78] text-[var(--ink-secondary)] lg:col-span-6"
+            >
+              {settings.aboutBio
+                .split(/\n+/)
+                .filter(Boolean)
+                .map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
+            </motion.div>
+          </div>
+
+          {skills.length > 0 && (
+            <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {skills.map((skill, idx) => (
+                <motion.article
+                  key={skill.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
+                  whileHover={{ y: -4 }}
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 transition-colors duration-200 hover:border-[var(--accent)] sm:p-7"
+                >
+                  <div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink)]">
+                        {skill.title}
+                      </h3>
+                      <span className="font-display tabular-nums text-2xl font-extrabold text-[var(--accent)]">
+                        {skill.percentage}%
+                      </span>
+                    </div>
+                    <p className="mt-3 text-[0.9375rem] leading-[1.65] text-[var(--ink-secondary)]">
+                      {skill.description}
+                    </p>
+                  </div>
+
+                  {/* Animated Cobalt Capability Meter */}
+                  <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-strong)]">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      whileInView={{ scaleX: skill.percentage / 100 }}
+                      viewport={{ once: true, amount: 0.6 }}
+                      transition={{ duration: 0.85, delay: 0.12 + idx * 0.08, ease: EASE_OUT }}
+                      className="h-full origin-left rounded-full bg-[var(--accent)]"
+                    />
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* COMMUNITIES SHOWCASE WITH ANIMATED FILTER TABS (SOFT ICE BLUE) */}
         {settings.showProjects && projects.length > 0 && (
           <section
             id="projects"
-            className="mx-auto max-w-[1040px] px-5 py-20 sm:px-8 sm:py-28"
+            className="border-y border-[var(--border)] bg-[var(--surface)] py-20 sm:py-28"
           >
-            <SectionHeader title={settings.projectsHeading} id="projects-heading" />
+            <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+              <SectionHeading
+                title={settings.projectsHeading}
+                subtitle="Ecosystems, protocols, and servers shaped through steady daily presence."
+                id="projects-heading"
+              />
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {projects.map((project) => {
-                const href = safeHref(project.url);
-                const isExternal = href.startsWith("http");
-                return (
-                  <a
-                    key={project.id}
-                    href={href}
-                    target={isExternal ? "_blank" : undefined}
-                    rel={isExternal ? "noopener noreferrer" : undefined}
-                    className="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--surface)] transition-transform duration-200 hover:-translate-y-0.5"
-                  >
-                    <img
-                      src={project.imageUrl}
-                      alt={project.name}
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-                    />
-                    <div
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
-                      aria-hidden="true"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 text-white">
-                      <div>
-                        <h3 className="text-lg leading-tight font-semibold tracking-[-0.01em] sm:text-xl">
-                          {project.name}
-                        </h3>
-                        <p className="mt-1 text-sm text-white/80">
-                          {project.role}
-                          {project.category ? ` · ${project.category}` : ""}
-                        </p>
-                      </div>
-                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                        <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                      </span>
-                    </div>
-                  </a>
-                );
-              })}
+              {projectCategories.length > 0 && (
+                <div
+                  role="tablist"
+                  aria-label="Filter communities by category"
+                  className="mb-8 flex flex-wrap gap-2"
+                >
+                  {projectCategories.map((cat) => {
+                    const isActive = activeCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActiveCategory(cat)}
+                        className={cn(
+                          "relative min-h-[42px] rounded-xl px-4 text-sm font-semibold transition-colors",
+                          isActive
+                            ? "text-white"
+                            : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                        )}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="community-filter-active"
+                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                            className="absolute inset-0 rounded-xl bg-[var(--accent)]"
+                          />
+                        )}
+                        <span className="relative z-10">{cat}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <motion.div layout className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <AnimatePresence mode="popLayout">
+                  {filteredProjects.map((project) => {
+                    const href = safeHref(project.url);
+                    const isExternal = href.startsWith("http");
+                    return (
+                      <motion.a
+                        key={project.id}
+                        layout
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.35, ease: EASE_OUT }}
+                        whileHover={{ y: -4 }}
+                        href={href}
+                        target={isExternal ? "_blank" : undefined}
+                        rel={isExternal ? "noopener noreferrer" : undefined}
+                        className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-[0_8px_28px_rgba(9,19,43,0.05)] transition-colors duration-200 hover:border-[var(--accent)]"
+                      >
+                        <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--navy)]">
+                          <img
+                            src={project.imageUrl}
+                            alt={project.name}
+                            decoding="async"
+                            className="h-full w-full object-cover transition-transform duration-400 ease-out group-hover:scale-[1.04]"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-4 p-5 sm:p-6">
+                          <div>
+                            <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink)] transition-colors group-hover:text-[var(--accent)]">
+                              {project.name}
+                            </h3>
+                            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                              {project.role}
+                              {project.category ? ` · ${project.category}` : ""}
+                            </p>
+                          </div>
+                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-strong)] text-[var(--accent)] transition-colors duration-200 group-hover:bg-[var(--accent)] group-hover:text-white">
+                            <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                          </span>
+                        </div>
+                      </motion.a>
+                    );
+                  })}
+                </AnimatePresence>
+              </motion.div>
             </div>
           </section>
         )}
 
-        {/* EXPERIENCE & METRICS SECTION */}
+        {/* SCROLL-LINKED EXPERIENCE TIMELINE (PURE WHITE) */}
         {settings.showExperience && experiences.length > 0 && (
           <section
             id="experience"
-            className="mx-auto max-w-[1040px] px-5 py-20 sm:px-8 sm:py-28"
+            className="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-28"
           >
-            <SectionHeader title={settings.experienceHeading} id="experience-heading" />
+            <SectionHeading
+              title={settings.experienceHeading}
+              subtitle="Hands-on moderation, onboarding systems, and live community operations."
+              id="experience-heading"
+            />
 
-            <div className="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
-              {experiences.map((exp) => {
-                const companyHref = exp.companyUrl ? safeHref(exp.companyUrl) : "";
-                return (
-                  <article
-                    key={exp.id}
-                    className="flex flex-col border-b border-[var(--border)] pb-8"
-                  >
-                    <h3 className="text-[1.125rem] leading-snug font-semibold tracking-[-0.015em] text-[var(--ink)]">
-                      {exp.role}
-                    </h3>
-                    <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                      {companyHref && companyHref !== "#" ? (
-                        <a
-                          href={companyHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium text-[var(--accent)] underline-offset-4 hover:underline"
-                        >
-                          {exp.company}
-                        </a>
-                      ) : (
-                        <span className="font-medium text-[var(--ink-secondary)]">
-                          {exp.company}
+            <div ref={timelineRef} className="relative pl-7 sm:pl-10">
+              {/* Static Background Rail */}
+              <div
+                className="absolute top-2 bottom-2 left-[9px] w-[2px] bg-[var(--border)] sm:left-[13px]"
+                aria-hidden="true"
+              />
+              {/* Scroll-Driven Cobalt Progress Rail */}
+              <motion.div
+                style={{ scaleY: timelineScaleY }}
+                className="absolute top-2 bottom-2 left-[9px] w-[2px] origin-top bg-[var(--accent)] sm:left-[13px]"
+                aria-hidden="true"
+              />
+
+              <div className="space-y-8">
+                {experiences.map((exp, idx) => {
+                  const companyHref = exp.companyUrl ? safeHref(exp.companyUrl) : "";
+                  return (
+                    <motion.article
+                      key={exp.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.45, delay: idx * 0.06, ease: EASE_OUT }}
+                      className="relative grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border)] bg-white p-6 transition-colors duration-200 hover:border-[var(--accent)] md:grid-cols-12 md:gap-8 sm:p-7"
+                    >
+                      {/* Timeline Node */}
+                      <span
+                        className="absolute top-7 -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--accent)] bg-white sm:-left-[33px]"
+                        aria-hidden="true"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                      </span>
+
+                      <div className="md:col-span-4">
+                        <span className="tabular-nums text-sm font-semibold text-[var(--accent)]">
+                          {exp.period}
                         </span>
-                      )}
-                      <span className="tabular-nums text-[var(--ink-secondary)]">
-                        {exp.period}
-                      </span>
-                    </div>
-                    <p className="mt-4 text-[0.96875rem] leading-[1.7] text-[var(--ink-secondary)]">
-                      {exp.description}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
+                        <h3 className="font-display mt-1.5 text-xl leading-snug font-bold tracking-[-0.02em] text-[var(--ink)]">
+                          {exp.role}
+                        </h3>
+                        {companyHref && companyHref !== "#" ? (
+                          <a
+                            href={companyHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-[var(--ink-secondary)] underline-offset-4 hover:text-[var(--accent)] hover:underline"
+                          >
+                            <span>{exp.company}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          </a>
+                        ) : (
+                          <p className="mt-1 text-sm font-medium text-[var(--ink-secondary)]">
+                            {exp.company}
+                          </p>
+                        )}
+                      </div>
 
-            {settings.showMetrics && metrics.length > 0 && (
-              <div className="mt-16 grid grid-cols-1 divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                {metrics.map((metric) => (
-                  <div
-                    key={metric.id}
-                    className="flex flex-col items-center justify-center px-6 py-9 text-center"
-                  >
-                    <span className="font-display tabular-nums text-[3.5rem] leading-none font-extrabold tracking-[-0.01em] text-[var(--accent)] sm:text-[4.25rem]">
-                      {metric.value}
-                    </span>
-                    <span className="mt-2.5 text-sm font-medium text-[var(--ink-secondary)]">
-                      {metric.label}
-                    </span>
-                  </div>
-                ))}
+                      <div className="md:col-span-8 md:border-l md:border-[var(--border)] md:pl-8">
+                        <p className="text-[0.96875rem] leading-[1.75] text-[var(--ink-secondary)]">
+                          {exp.description}
+                        </p>
+                      </div>
+                    </motion.article>
+                  );
+                })}
               </div>
-            )}
-          </section>
-        )}
-
-        {/* KINETIC DUAL-ROW MARQUEE */}
-        {settings.showMarquee && (
-          <section
-            aria-label="Core focus areas"
-            className={cn(
-              "relative py-12 sm:py-16",
-              marqueePaused && "marquee-paused"
-            )}
-          >
-            <div className="marquee-mask overflow-hidden">
-              <div className="marquee-track-left items-center gap-8 py-1">
-                {repeatedMarquee.map((word, idx) => (
-                  <React.Fragment key={`r1-${idx}`}>
-                    <span className="font-display text-[clamp(3.75rem,9vw,7.5rem)] leading-[0.95] font-black tracking-[-0.01em] text-[var(--accent)] uppercase">
-                      {word}
-                    </span>
-                    <SparkIcon className="h-7 w-7 shrink-0 text-[var(--border)] sm:h-9 sm:w-9" />
-                  </React.Fragment>
-                ))}
-              </div>
-
-              <div className="marquee-track-right mt-2 items-center gap-8 py-1">
-                {repeatedMarquee
-                  .slice()
-                  .reverse()
-                  .map((word, idx) => (
-                    <React.Fragment key={`r2-${idx}`}>
-                      <span className="font-display text-[clamp(3.75rem,9vw,7.5rem)] leading-[0.95] font-black tracking-[-0.01em] text-[var(--ink-quote)] uppercase">
-                        {word}
-                      </span>
-                      <SparkIcon className="h-7 w-7 shrink-0 text-[var(--border)] sm:h-9 sm:w-9" />
-                    </React.Fragment>
-                  ))}
-              </div>
-            </div>
-
-            <div className="mx-auto mt-4 flex max-w-[1040px] justify-end px-5 sm:px-8">
-              <button
-                type="button"
-                onClick={() => setMarqueePaused((p) => !p)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--ink-secondary)] transition-colors duration-150 hover:border-[var(--ink)] hover:text-[var(--ink)]"
-              >
-                {marqueePaused ? (
-                  <>
-                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Play ticker</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Pause ticker</span>
-                  </>
-                )}
-              </button>
             </div>
           </section>
         )}
 
-        {/* REVIEWS / ENDORSEMENTS SECTION */}
+        {/* REVIEWS / ENDORSEMENTS (SOFT ICE BLUE) */}
         {settings.showReviews && testimonials.length > 0 && (
           <section
             id="reviews"
-            className="mx-auto max-w-[1040px] px-5 py-20 sm:px-8 sm:py-28"
+            className="border-y border-[var(--border)] bg-[var(--surface)] py-20 sm:py-28"
           >
-            <SectionHeader title={settings.reviewsHeading} id="reviews-heading" />
+            <div className="mx-auto max-w-[1120px] px-5 sm:px-6">
+              <SectionHeading
+                title={settings.reviewsHeading}
+                subtitle="Notes from founders, leads, and teammates who have built alongside Ayo."
+                id="reviews-heading"
+              />
 
-            <div className="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
-              {testimonials.map((review) => {
-                const authorHref = review.authorUrl ? safeHref(review.authorUrl) : "";
-                return (
-                  <article
-                    key={review.id}
-                    className="flex flex-col border-b border-[var(--border)] pb-8"
-                  >
-                    <div className="flex flex-col gap-0.5">
-                      {authorHref && authorHref !== "#" ? (
-                        <a
-                          href={authorHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-fit text-[1.125rem] font-semibold tracking-[-0.015em] text-[var(--accent)] underline-offset-4 hover:underline"
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {testimonials.map((review, idx) => {
+                  const authorHref = review.authorUrl ? safeHref(review.authorUrl) : "";
+                  return (
+                    <motion.article
+                      key={review.id}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
+                      className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-white p-7 shadow-[0_6px_24px_rgba(9,19,43,0.04)]"
+                    >
+                      <div>
+                        <span
+                          className="font-display block text-5xl leading-none font-extrabold text-[var(--accent)]/25 select-none"
+                          aria-hidden="true"
                         >
-                          {review.authorName}
-                        </a>
-                      ) : (
-                        <h3 className="text-[1.125rem] font-semibold tracking-[-0.015em] text-[var(--ink)]">
-                          {review.authorName}
-                        </h3>
-                      )}
-                      <span className="text-sm text-[var(--ink-secondary)]">
-                        {review.authorRole}
-                      </span>
-                    </div>
-                    <p className="mt-4 text-[0.96875rem] leading-[1.75] text-[var(--ink)]">
-                      {review.quote}
-                    </p>
-                  </article>
-                );
-              })}
+                          &ldquo;
+                        </span>
+                        <p className="mt-2 text-[1rem] leading-[1.75] text-[var(--ink)]">
+                          {review.quote}
+                        </p>
+                      </div>
+
+                      <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-5">
+                        <div>
+                          {authorHref && authorHref !== "#" ? (
+                            <a
+                              href={authorHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-display text-base font-bold text-[var(--accent)] underline-offset-4 hover:underline"
+                            >
+                              {review.authorName}
+                            </a>
+                          ) : (
+                            <h3 className="font-display text-base font-bold text-[var(--ink)]">
+                              {review.authorName}
+                            </h3>
+                          )}
+                          <p className="text-sm text-[var(--ink-secondary)]">
+                            {review.authorRole}
+                          </p>
+                        </div>
+                        {authorHref && authorHref !== "#" && (
+                          <a
+                            href={authorHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`View ${review.authorName}'s profile`}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-white"
+                          >
+                            <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
+                          </a>
+                        )}
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </div>
             </div>
           </section>
         )}
 
-        {/* CONTACT SECTION */}
-        <section
-          id="contact"
-          className="mx-auto max-w-[1040px] px-5 py-20 sm:px-8 sm:py-28"
-        >
-          <SectionHeader title={settings.contactHeading} id="contact-heading" />
+        {/* CONTACT & MODERATION BRIEF (DEEP COBALT + PURE WHITE SPLIT) */}
+        <section id="contact" className="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-28">
+          <SectionHeading
+            title={settings.contactHeading}
+            subtitle="Direct reach for Discord, Telegram, and full-stack Web3 community roles."
+            id="contact-heading"
+          />
 
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
-            <div className="flex flex-col justify-between gap-8 lg:col-span-5">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Deep Cobalt Direct Channel Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.5, ease: EASE_OUT }}
+              className="flex flex-col justify-between rounded-[24px] bg-[var(--navy)] p-7 text-white shadow-[0_24px_60px_rgba(8,27,75,0.18)] sm:p-9 lg:col-span-5"
+            >
               <div>
-                <p className="text-[1.125rem] leading-[1.7] text-[var(--ink)] sm:text-[1.25rem]">
+                <h3 className="font-display text-2xl leading-tight font-bold tracking-[-0.02em] sm:text-3xl">
+                  Build a community members trust.
+                </h3>
+                <p className="mt-4 text-[0.96875rem] leading-[1.7] text-[#C4D8FF]">
                   {settings.contactPrompt}
                 </p>
 
                 {settings.contactEmail && (
                   <a
                     href={`mailto:${settings.contactEmail}`}
-                    className="mt-6 inline-block break-all text-xl font-semibold tracking-[-0.015em] text-[var(--accent)] underline-offset-4 hover:underline sm:text-2xl"
+                    className="mt-7 inline-block break-all font-display text-xl font-bold text-white underline decoration-[#6094FF] decoration-2 underline-offset-6 transition-colors hover:text-[#93B8FF]"
                   >
                     {settings.contactEmail}
                   </a>
                 )}
 
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-8 space-y-2.5">
                   {socialChannels.map((ch) => (
                     <a
                       key={ch.short}
                       href={safeHref(ch.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      className="flex min-h-[48px] items-center justify-between rounded-xl border border-white/14 bg-white/6 px-4 text-sm font-medium text-white transition-colors hover:border-white/35 hover:bg-white/12"
                     >
                       <span>{ch.full}</span>
-                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <ArrowUpRight className="h-4 w-4 text-[#93B8FF]" strokeWidth={1.75} />
                     </a>
                   ))}
                 </div>
               </div>
 
-              <div className="border-t border-[var(--border)] pt-6 text-sm text-[var(--ink-secondary)]">
+              <div className="mt-10 border-t border-white/12 pt-5 text-sm text-[#A9C5FF]">
                 <p>
                   {settings.displayName} · {settings.handle}
                 </p>
-                {settings.location && <p className="mt-1">{settings.location}</p>}
+                {settings.location && <p className="mt-0.5 text-white/65">{settings.location}</p>}
               </div>
-            </div>
+            </motion.div>
 
+            {/* Pure White Moderation Brief Form */}
             {settings.showContactForm && (
-              <div className="lg:col-span-7">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT }}
+                className="lg:col-span-7"
+              >
                 <form
                   onSubmit={handleInquirySubmit}
                   aria-labelledby={formHeadingId}
                   noValidate
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-6 sm:p-8"
+                  className="rounded-[24px] border border-[var(--border)] bg-white p-6 shadow-[0_12px_36px_rgba(9,19,43,0.05)] sm:p-9"
                 >
                   <h3
                     id={formHeadingId}
-                    className="text-lg font-semibold tracking-[-0.015em] text-[var(--ink)]"
+                    className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink)]"
                   >
                     Send a moderation brief
                   </h3>
 
-                  {/* Honeypot anti-spam field */}
+                  {/* Anti-spam honeypot */}
                   <div className="hidden" aria-hidden="true">
                     <label htmlFor="contact-website">Website</label>
                     <input
@@ -664,7 +1017,7 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
                     <div className="flex flex-col gap-1.5">
                       <label
                         htmlFor="inquiry-name"
-                        className="text-sm font-medium text-[var(--ink)]"
+                        className="text-sm font-semibold text-[var(--ink)]"
                       >
                         Your name
                       </label>
@@ -680,14 +1033,14 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
                           if (formError) setFormError(null);
                         }}
                         placeholder="Alex Chen"
-                        className="min-h-[48px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-base text-[var(--ink)] placeholder:text-[var(--ink-secondary)]/70 transition-colors focus:border-[var(--accent)]"
+                        className="min-h-[48px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:bg-white"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
                       <label
                         htmlFor="inquiry-contact"
-                        className="text-sm font-medium text-[var(--ink)]"
+                        className="text-sm font-semibold text-[var(--ink)]"
                       >
                         Email, X, or Telegram
                       </label>
@@ -705,7 +1058,7 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
                           if (formError) setFormError(null);
                         }}
                         placeholder="@handle or email"
-                        className="min-h-[48px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-base text-[var(--ink)] placeholder:text-[var(--ink-secondary)]/70 transition-colors focus:border-[var(--accent)]"
+                        className="min-h-[48px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:bg-white"
                       />
                     </div>
                   </div>
@@ -713,7 +1066,7 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
                   <div className="mt-5 flex flex-col gap-1.5">
                     <label
                       htmlFor="inquiry-project"
-                      className="text-sm font-medium text-[var(--ink)]"
+                      className="text-sm font-semibold text-[var(--ink)]"
                     >
                       Project or community (optional)
                     </label>
@@ -724,14 +1077,14 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
                       value={projectName}
                       onChange={(e) => setProjectName(e.target.value)}
                       placeholder="Protocol, DAO, or ecosystem name"
-                      className="min-h-[48px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-base text-[var(--ink)] placeholder:text-[var(--ink-secondary)]/70 transition-colors focus:border-[var(--accent)]"
+                      className="min-h-[48px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:bg-white"
                     />
                   </div>
 
                   <div className="mt-5 flex flex-col gap-1.5">
                     <label
                       htmlFor="inquiry-message"
-                      className="text-sm font-medium text-[var(--ink)]"
+                      className="text-sm font-semibold text-[var(--ink)]"
                     >
                       How can Ayo help?
                     </label>
@@ -746,74 +1099,64 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
                         if (formError) setFormError(null);
                       }}
                       placeholder="Share your channels (Discord/Telegram), coverage hours, and goals."
-                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-base text-[var(--ink)] placeholder:text-[var(--ink-secondary)]/70 transition-colors focus:border-[var(--accent)]"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-4 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:bg-white"
                     />
                   </div>
 
                   <div aria-live="polite" className="mt-4 min-h-[24px]">
                     {formError && (
-                      <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p role="alert" className="text-sm font-medium text-red-600">
                         {formError}
                       </p>
                     )}
                     {submitted && !formError && (
-                      <p className="inline-flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                      <p className="inline-flex items-center gap-2 text-sm font-medium text-emerald-700">
                         <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                         <span>Brief received. Ayo will respond shortly.</span>
                       </p>
                     )}
                   </div>
 
-                  <button
+                  <motion.button
                     type="submit"
                     disabled={submitting}
-                    className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-[0.9375rem] font-semibold text-[var(--accent-fg)] transition-[transform,opacity] duration-150 hover:opacity-92 active:scale-[0.99] disabled:opacity-60 sm:w-auto"
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="mt-3 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-7 text-[0.9375rem] font-semibold text-white shadow-[0_10px_24px_rgba(15,82,238,0.22)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60 sm:w-auto"
                   >
                     <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     <span>{submitting ? "Sending..." : "Send brief"}</span>
-                  </button>
+                  </motion.button>
                 </form>
-              </div>
+              </motion.div>
             )}
           </div>
         </section>
       </main>
 
-      {/* FOOTER: GIANT SOCIAL DISPLAY BAND + CLEAN META BAR */}
-      <footer className="mt-8 border-t border-[var(--border)]">
-        {socialChannels.length > 0 && (
-          <div className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-center gap-8 px-5 py-14 sm:gap-14 sm:px-8 sm:py-20">
-            {socialChannels.map((ch, idx) => (
-              <React.Fragment key={ch.short}>
-                {idx > 0 && (
-                  <SparkIcon className="h-8 w-8 shrink-0 text-[var(--border)] sm:h-10 sm:w-10" />
-                )}
-                <a
-                  href={safeHref(ch.url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${ch.full} (${settings.handle})`}
-                  className="font-display text-[clamp(4.5rem,13vw,9.5rem)] leading-[0.88] font-black tracking-[-0.02em] text-[var(--accent)] uppercase transition-opacity duration-200 hover:opacity-75"
-                >
-                  {ch.short}
-                </a>
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-
-        <div className="border-t border-[var(--border-subtle)]">
-          <div className="mx-auto flex max-w-[1040px] flex-col items-center justify-between gap-3 px-5 py-6 text-sm text-[var(--ink-secondary)] sm:flex-row sm:px-8">
-            <p>
-              © {new Date().getFullYear()} {settings.displayName}. Built for onchain communities.
+      {/* CLEAN BLUE & WHITE FOOTER — ZERO CMS / ADMIN LINKS */}
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-[1120px] flex-col items-center justify-between gap-6 px-5 py-10 sm:flex-row sm:px-6">
+          <div className="flex flex-col items-center gap-2 sm:items-start">
+            <BrandWordmark label={settings.displayName} />
+            <p className="text-sm text-[var(--ink-secondary)]">
+              © {new Date().getFullYear()} {settings.displayName}. Onchain community operations.
             </p>
-            <Link
-              href="/admin"
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[var(--ink-secondary)] transition-colors duration-150 hover:text-[var(--ink)]"
-            >
-              <span>Manage site</span>
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {socialChannels.map((ch) => (
+              <a
+                key={ch.short}
+                href={safeHref(ch.url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-4 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                <span>{ch.full}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </div>
       </footer>
@@ -823,12 +1166,8 @@ function PortfolioContent({ data }: { data: PortfolioData }) {
 
 export function PortfolioClient({ data }: { data: PortfolioData }) {
   return (
-    <ThemeProvider
-      defaultTheme={data.settings.defaultTheme}
-      accentLight={data.settings.accentLight}
-      accentDark={data.settings.accentDark}
-    >
+    <BrandAccentProvider accentColor={data.settings.accentLight || "#0F52EE"}>
       <PortfolioContent data={data} />
-    </ThemeProvider>
+    </BrandAccentProvider>
   );
 }

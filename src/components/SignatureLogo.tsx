@@ -1,31 +1,36 @@
 import React from "react";
 
-export function SignatureLogo({
+export function BrandWordmark({
   label = "iamÅyo",
-  className = "h-8 w-auto",
+  inverted = false,
 }: {
   label?: string;
-  className?: string;
+  inverted?: boolean;
 }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
-      <svg
-        viewBox="0 0 116 44"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className={className}
+      <span
+        className={`relative flex h-8 w-8 items-center justify-center rounded-[10px] ${
+          inverted ? "bg-white text-[var(--accent)]" : "bg-[var(--accent)] text-white"
+        }`}
         aria-hidden="true"
       >
-        <path
-          d="M12 33C17 20 26 8 33 7C37 6.5 34 22 30 33C29 36 33 25 41 21C46 18.5 47 26 45 31C44 33 50 23 56 20C60 18 61 25 60 30C59.5 32.5 64 25 71 21C76 18.5 76 28 74 33C73 35.5 77 37 83 28C88 21 94 17 98 20C102 23 99 31 92 31C87 31 87 24 93 21C98 18.5 104 20 109 24"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="33" cy="3.5" r="2" fill="var(--accent)" />
-      </svg>
-      <span className="sr-only">{label}</span>
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+          <path
+            d="M12 3.5L19.5 19.5H15.6L14.1 16H9.9L8.4 19.5H4.5L12 3.5ZM11.1 12.8H12.9L12 10.2L11.1 12.8Z"
+            fill="currentColor"
+          />
+        </svg>
+      </span>
+      <span
+        className={`font-display text-[1.25rem] font-extrabold tracking-[-0.03em] ${
+          inverted ? "text-white" : "text-[var(--ink)]"
+        }`}
+      >
+        {label}
+      </span>
     </span>
   );
 }
+
+export const SignatureLogo = BrandWordmark;
