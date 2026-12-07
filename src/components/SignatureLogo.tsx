@@ -1,13 +1,9 @@
-import React from "react";
+"use client";
 
-function splitSignature(label: string): { prefix: string; core: string } {
-  const trimmed = label.trim() || "iamÅyo";
-  const match = trimmed.match(/^(iam)(.+)$/i);
-  if (match) {
-    return { prefix: match[1].toLowerCase(), core: match[2] };
-  }
-  return { prefix: "", core: trimmed };
-}
+import React from "react";
+import { motion, useReducedMotion } from "motion/react";
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export function BrandWordmark({
   label = "iamÅyo",
@@ -16,63 +12,68 @@ export function BrandWordmark({
   label?: string;
   inverted?: boolean;
 }) {
-  const { prefix, core } = splitSignature(label);
+  const reduce = useReducedMotion();
 
   return (
-    <span className="group inline-flex items-center gap-2.5 select-none">
-      {/* Geometric Å Monogram Emblem */}
-      <span
-        className={`relative grid size-9 shrink-0 place-items-center rounded-[11px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 ${
-          inverted
-            ? "bg-white text-[var(--accent)] shadow-[0_8px_22px_-8px_rgba(6,16,42,0.45)]"
-            : "bg-[var(--accent)] text-white shadow-[0_8px_20px_-8px_rgba(20,70,240,0.45)]"
-        }`}
+    <span
+      className={`group inline-flex items-center select-none ${
+        inverted ? "text-white" : "text-[var(--accent)]"
+      }`}
+      title={label}
+    >
+      <svg
+        viewBox="0 0 128 48"
+        className="h-9 w-auto overflow-visible transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] md:h-10"
+        fill="none"
         aria-hidden="true"
       >
-        <svg viewBox="0 0 24 24" className="size-[19px]" fill="none">
-          {/* Nordic / Onchain Halo Ring */}
-          <circle
-            cx="12"
-            cy="4.6"
-            r="1.65"
-            stroke="currentColor"
-            strokeWidth="1.75"
-          />
-          {/* Architectural A-Delta Frame */}
-          <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M12 8L19 20.5H15.35L14.05 17.9H9.95L8.65 20.5H5L12 8ZM10.95 15.1H13.05L12 12.85L10.95 15.1Z"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
-
-      {/* Two-tone Custom Logotype */}
-      <span
-        className={`inline-flex items-baseline text-[1.22rem] leading-none ${
-          inverted ? "text-white" : "text-[var(--ink)]"
-        }`}
-      >
-        {prefix && (
-          <span
-            className={`font-medium tracking-[-0.02em] ${
-              inverted ? "text-white/75" : "text-[var(--ink-soft)]"
-            }`}
-          >
-            {prefix}
-          </span>
-        )}
-        <span className="font-display font-black tracking-[-0.04em]">
-          {core}
-        </span>
-        <span
-          aria-hidden="true"
-          className={`ml-0.5 inline-block size-1.5 rounded-full ${
-            inverted ? "bg-white/80" : "bg-[var(--accent)]"
-          }`}
+        {/* Soft secondary calligraphic ink: expressive entry loop + Nordic Å halo ring */}
+        <motion.path
+          d="M 4 26.5 C 1.2 35.5, 9.2 43.2, 17.2 36.2 C 24.2 30.0, 29.5 17.2, 35.8 12.4"
+          stroke="currentColor"
+          strokeOpacity="0.42"
+          strokeWidth="2.15"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.75, ease: EASE_OUT, delay: 0.04 }}
         />
-      </span>
+        <motion.path
+          d="M 35.6 6.8 C 35.3 4.0, 42.0 3.6, 42.4 6.5 C 42.7 9.2, 35.9 9.5, 35.6 6.8 Z"
+          stroke="currentColor"
+          strokeOpacity="0.5"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.65, ease: EASE_OUT, delay: 0.38 }}
+        />
+
+        {/* Primary foreground signature ink: slanted calligraphic A + fluid cursive yo + upward flick */}
+        <motion.path
+          d="M 13.5 36.5 C 19.5 29.2, 30.2 13.5, 37.2 12.5 C 39.5 12.2, 41.4 22.5, 44.6 32.5"
+          stroke="currentColor"
+          strokeWidth="2.95"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reduce ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.72, ease: EASE_OUT, delay: 0.12 }}
+        />
+        <motion.path
+          d="M 22.2 25.8 C 33.2 23.2, 46.0 21.0, 56.5 20.2 C 55.5 26.8, 57.5 30.0, 61.5 30.0 C 65.5 30.0, 69.0 24.5, 70.8 19.8 C 69.0 28.5, 66.8 43.2, 59.8 43.2 C 55.0 43.2, 55.8 36.5, 63.8 32.2 C 71.5 28.0, 79.5 24.8, 86.2 22.6 C 85.0 27.5, 88.2 30.2, 93.5 30.2 C 99.0 30.2, 102.5 25.8, 100.8 21.4 C 99.2 17.8, 92.5 18.0, 89.0 21.8 C 87.2 24.0, 95.5 25.2, 121.0 18.8"
+          stroke="currentColor"
+          strokeWidth="2.95"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reduce ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.92, ease: EASE_OUT, delay: 0.22 }}
+        />
+      </svg>
+      <span className="sr-only">{label}</span>
     </span>
   );
 }
@@ -97,51 +98,49 @@ export function MenuTriggerButton({
       aria-label="Open navigation menu"
       aria-expanded={expanded}
       aria-controls={controlsId}
-      className={`group inline-flex h-11 items-center gap-2.5 rounded-full pl-4 pr-1.5 text-[0.9375rem] font-semibold tracking-[-0.01em] transition-[background-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
+      className={`group inline-flex size-11 items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-2 ${
         isLight
-          ? "bg-white/14 text-white ring-1 ring-white/25 backdrop-blur-md hover:bg-white hover:text-[var(--accent)]"
-          : "bg-[var(--navy)] text-white shadow-[0_8px_24px_-10px_rgba(6,16,42,0.45)] hover:bg-[var(--accent)]"
+          ? "text-white hover:bg-white/14"
+          : "text-[var(--ink)] hover:bg-[var(--paper)]"
       }`}
     >
-      <span>Menu</span>
-      <span
+      <svg
+        viewBox="0 0 26 20"
+        className="h-[18px] w-[24px] overflow-visible"
+        fill="none"
         aria-hidden="true"
-        className={`grid size-8 place-items-center rounded-full transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isLight
-            ? "bg-white text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white"
-            : "bg-white/14 text-white group-hover:bg-white group-hover:text-[var(--accent)]"
-        }`}
       >
-        <svg viewBox="0 0 18 18" className="size-4" fill="none">
-          <line
-            x1="3.25"
-            y1="6.25"
-            x2="14.75"
-            y2="6.25"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[1px]"
-          />
-          <line
-            x1="3.25"
-            y1="11.75"
-            x2="10.5"
-            y2="11.75"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px]"
-          />
-          <circle
-            cx="13.6"
-            cy="11.75"
-            r="1.2"
-            fill="currentColor"
-            className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-[9.5px]"
-          />
-        </svg>
-      </span>
+        <line
+          x1="2"
+          y1="3.5"
+          x2="24"
+          y2="3.5"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+        />
+        <line
+          x1="7"
+          y1="10"
+          x2="24"
+          y2="10"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-1.5"
+        />
+        <line
+          x1="12"
+          y1="16.5"
+          x2="24"
+          y2="16.5"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-2.5"
+        />
+      </svg>
     </button>
   );
 }
