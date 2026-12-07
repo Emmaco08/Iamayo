@@ -1,15 +1,18 @@
-import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo, Inter_Tight } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+// Display: Archivo (variable weight + width axis) for the giant wordmark and headings.
+const archivo = Archivo({
   subsets: ["latin"],
+  axes: ["wdth"],
   variable: "--font-display",
   display: "swap",
 });
 
-const inter = Inter({
+// Text: Inter Tight for UI, labels and body copy.
+const interTight = Inter_Tight({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
@@ -27,23 +30,28 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#1446F0",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${inter.variable}`}>
-      <body className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] antialiased">
+    <html lang="en" className={`${archivo.variable} ${interTight.variable}`}>
+      <body className="min-h-dvh antialiased">
         {children}
         <Toaster
-          position="bottom-right"
+          position="bottom-center"
           toastOptions={{
             style: {
-              background: "#07122B",
+              background: "#06102A",
               color: "#FFFFFF",
               border: "1px solid rgba(255,255,255,0.14)",
-              borderRadius: "14px",
+              borderRadius: "999px",
+              fontFamily: "var(--font-body)",
             },
           }}
         />
