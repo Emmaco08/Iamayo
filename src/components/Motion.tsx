@@ -300,17 +300,19 @@ export function CountUp({ value, className }: { value: string; className?: strin
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
   const match = value.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
-  const [display, setDisplay] = useState(match && !reduce ? `${match[1]}0${match[3]}` : value);
+  const [display, setDisplay] = useState(value);
 
   useEffect(() => {
     if (!match || !inView || reduce) {
-      if (reduce) setDisplay(value);
+      setDisplay(value);
       return;
     }
     const target = parseFloat(match[2]);
     const decimals = match[2].includes(".") ? match[2].split(".")[1].length : 0;
-    const controls = animate(0, target, {
-      duration: 1.8,
+    const isYear = target >= 1990 && target <= 2100 && decimals === 0;
+    const startVal = isYear ? Math.max(0, target - 8) : 0;
+    const controls = animate(startVal, target, {
+      duration: 0.95,
       ease: EASE_OUT,
       onUpdate: (v) => setDisplay(`${match[1]}${v.toFixed(decimals)}${match[3]}`),
     });
