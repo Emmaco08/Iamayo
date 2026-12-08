@@ -121,13 +121,23 @@ const JSON_LD = {
   ],
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var k="color-scheme";var s=localStorage.getItem(k);var m=document.querySelector('meta[name="color-scheme"]');if(s==="dark"||s==="light"){if(m)m.content=s;document.documentElement.dataset.theme=s;}else{if(m)m.content="light dark";var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light";}}catch(e){document.documentElement.dataset.theme="light";}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${archivo.variable} ${interTight.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${archivo.variable} ${interTight.variable}`}
+    >
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh antialiased">
         <script
           type="application/ld+json"

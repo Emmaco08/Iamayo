@@ -3,18 +3,109 @@
 :root {
   --bg: #ffffff;
   --paper: #f3f6fe;
+  --card: #ffffff;
   --ink: #06102a;
   --ink-soft: #435274;
   --ink-mute: #5f6f90;
   --line: rgba(6, 16, 42, 0.13);
   --accent: #1446f0;
+  --accent-ink: #1446f0;
   --accent-deep: #0b2fb8;
   --navy: #06102a;
   --on-accent: #ffffff;
+  --hero-bg: #1446f0;
+  --contact-from: #1446f0;
+  --contact-via: #0e36c4;
+  --contact-to: #06102a;
+  --crosshair-line: rgba(6, 16, 42, 0.15);
+  --crosshair-tick: rgba(6, 16, 42, 0.26);
+  --scrollbar-thumb: #1446f0;
+  --scrollbar-track: #f3f6fe;
   --header-height: 5.5rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  color-scheme: light dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+:root[data-theme="light"] {
   color-scheme: light;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root[data-theme="dark"] {
+  --bg: #050a18;
+  --paper: #091126;
+  --card: #0c1733;
+  --ink: #f4f7ff;
+  --ink-soft: #aebcdf;
+  --ink-mute: #7c91bc;
+  --line: rgba(164, 194, 255, 0.16);
+  --accent: #1446f0;
+  --accent-ink: #6ba1ff;
+  --accent-deep: #0b2fb8;
+  --navy: #06102a;
+  --on-accent: #ffffff;
+  --hero-bg: #08184d;
+  --contact-from: #0c257a;
+  --contact-via: #081956;
+  --contact-to: #04091a;
+  --crosshair-line: rgba(140, 178, 255, 0.2);
+  --crosshair-tick: rgba(140, 178, 255, 0.42);
+  --scrollbar-thumb: #4b85ff;
+  --scrollbar-track: #091126;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #050a18;
+    --paper: #091126;
+    --card: #0c1733;
+    --ink: #f4f7ff;
+    --ink-soft: #aebcdf;
+    --ink-mute: #7c91bc;
+    --line: rgba(164, 194, 255, 0.16);
+    --accent: #1446f0;
+    --accent-ink: #6ba1ff;
+    --accent-deep: #0b2fb8;
+    --navy: #06102a;
+    --on-accent: #ffffff;
+    --hero-bg: #08184d;
+    --contact-from: #0c257a;
+    --contact-via: #081956;
+    --contact-to: #04091a;
+    --crosshair-line: rgba(140, 178, 255, 0.2);
+    --crosshair-tick: rgba(140, 178, 255, 0.42);
+    --scrollbar-thumb: #4b85ff;
+    --scrollbar-track: #091126;
+  }
+}
+
+/* Circular Radial Eclipse View Transition for silky 120fps Dark <-> Light swap */
+html[data-theme-transition="ripple"]::view-transition-old(root),
+html[data-theme-transition="ripple"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="ripple"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition="ripple"]::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Graceful fallback smooth crossfade on browsers without View Transitions API */
+html.theme-crossfade,
+html.theme-crossfade *,
+html.theme-crossfade *::before,
+html.theme-crossfade *::after {
+  transition: background-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    fill 360ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 html {
@@ -22,7 +113,7 @@ html {
   color: var(--ink);
   scroll-padding-top: var(--header-height);
   scrollbar-width: thin;
-  scrollbar-color: var(--accent) var(--paper);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -125,7 +216,7 @@ textarea {
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.88) 0%,
-    rgba(240, 245, 255, 0.8) 100%
+    rgba(240, 245, 255, 0.82) 100%
   );
   backdrop-filter: blur(24px) saturate(200%);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
@@ -133,6 +224,19 @@ textarea {
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
     0 16px 40px -14px rgba(6, 16, 42, 0.22),
     0 2px 10px -2px rgba(20, 70, 240, 0.12);
+}
+
+:root[data-theme="dark"] .glass-nav-floating,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .glass-nav-floating {
+  background: linear-gradient(
+    135deg,
+    rgba(9, 17, 42, 0.84) 0%,
+    rgba(13, 25, 58, 0.78) 100%
+  );
+  border: 1px solid rgba(132, 174, 255, 0.24);
+  box-shadow: inset 0 1px 0 0 rgba(164, 198, 255, 0.22),
+    0 18px 42px -14px rgba(2, 6, 18, 0.78),
+    0 2px 14px -2px rgba(20, 70, 240, 0.26);
 }
 
 /* GPU-Composited Living Cobalt Atmospheric Gradient Orbs */
@@ -190,7 +294,7 @@ textarea {
 /* Architectural crop-mark crosshair card */
 .crosshair-frame {
   position: relative;
-  border: 1px solid rgba(6, 16, 42, 0.15);
+  border: 1px solid var(--crosshair-line);
 }
 
 .crosshair-frame::before,
@@ -203,14 +307,14 @@ textarea {
 
 .crosshair-frame::before {
   inset: -10px 0 -10px 0;
-  border-left: 1px solid rgba(6, 16, 42, 0.24);
-  border-right: 1px solid rgba(6, 16, 42, 0.24);
+  border-left: 1px solid var(--crosshair-tick);
+  border-right: 1px solid var(--crosshair-tick);
 }
 
 .crosshair-frame::after {
   inset: 0 -10px 0 -10px;
-  border-top: 1px solid rgba(6, 16, 42, 0.24);
-  border-bottom: 1px solid rgba(6, 16, 42, 0.24);
+  border-top: 1px solid var(--crosshair-tick);
+  border-bottom: 1px solid var(--crosshair-tick);
 }
 
 /* Interactive cobalt pointer-spotlight card (Expertise) */
@@ -564,5 +668,11 @@ textarea {
   .menu-orbital-ring,
   .menu-orbital-ring-reverse {
     animation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

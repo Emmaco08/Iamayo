@@ -121,7 +121,7 @@ export function EclipseSunriseBackdrop({
           delay: ECLIPSE_TIMING.sunriseDelay,
           ease: EASE_SUNRISE,
         }}
-        className="absolute left-1/2 top-[48%] h-[160px] w-[160px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent)] will-change-transform"
+        className="absolute left-1/2 top-[48%] h-[160px] w-[160px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--hero-bg)] will-change-transform"
       />
 
       {/* Soft luminous sapphire solar shockwave ring (radial-gradient mask, zero box-shadow!) */}

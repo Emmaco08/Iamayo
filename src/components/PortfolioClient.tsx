@@ -33,6 +33,7 @@ import {
   DockedNavBar,
   HeroNavBar,
 } from "@/components/NavigationSystem";
+import { ThemeProvider } from "@/components/ThemeSystem";
 import {
   AmbientGradientStage,
   ArrowIcon,
@@ -45,7 +46,6 @@ import {
   ParallaxMedia,
   RevealWords,
   ScrollHighlight,
-  ScrollProgressBar,
   SmoothScroll,
   TelegramIcon,
   TiltShowcaseCard,
@@ -153,11 +153,14 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
   } as CSSProperties;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <SmoothScroll />
-      <ScrollProgressBar />
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <SmoothScroll />
 
-      <div style={style} className="relative bg-white text-[var(--ink)]">
+        <div
+          style={style}
+          className="relative bg-[var(--bg)] text-[var(--ink)]"
+        >
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-[var(--navy)] focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white"
@@ -223,8 +226,9 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
 
           <Contact settings={settings} />
         </main>
-      </div>
-    </MotionConfig>
+        </div>
+      </MotionConfig>
+    </ThemeProvider>
   );
 }
 
@@ -251,9 +255,9 @@ function TicketButton({
 }) {
   const palette = {
     white: {
-      base: "bg-white text-[var(--ink)] shadow-[0_14px_34px_-12px_rgba(6,16,42,0.45)] hover:text-white",
+      base: "bg-white text-[#06102A] shadow-[0_14px_34px_-12px_rgba(6,16,42,0.45)] hover:text-white",
       wipe: "bg-[var(--navy)]",
-      divider: "border-[var(--ink)]/20 group-hover:border-white/25",
+      divider: "border-[#06102A]/20 group-hover:border-white/25",
     },
     accent: {
       base: "bg-[var(--accent)] text-white shadow-[0_14px_32px_-12px_rgba(20,70,240,0.48)]",
@@ -635,7 +639,7 @@ function Hero({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={`relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden text-white ${
-        settled ? "bg-[var(--accent)]" : "bg-[#040A1E]"
+        settled ? "bg-[var(--hero-bg)]" : "bg-[#040A1E]"
       }`}
     >
       {/* Concept 3 Single-Take 120fps Radial Cobalt Sunrise Backdrop */}
@@ -731,7 +735,7 @@ function Hero({
                   ? { duration: 0 }
                   : { duration: 0.72, delay: ECLIPSE_TIMING.slitDelay, ease: EASE_OUT }
               }
-              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_32px_72px_-20px_rgba(6,16,42,0.75)] ring-[5px] ring-[var(--accent)] will-change-transform"
+              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_32px_72px_-20px_rgba(6,16,42,0.75)] ring-[5px] ring-[var(--hero-bg)] will-change-transform"
             >
               <HeroPortraitMedia
                 src={settings.portraitUrl}
@@ -854,14 +858,14 @@ function About({
   return (
     <section
       id="about"
-      className={`bg-white py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
+      className={`bg-[var(--bg)] py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
     >
       <div className="mb-14 md:mb-16">
         <h2 className="display-tight text-[clamp(2.5rem,5.4vw,5.25rem)]">
           <RevealWords text={settings.heroLine1} className="block" />
           <RevealWords
             text={settings.heroLine2}
-            className="block text-[var(--accent)]"
+            className="block text-[var(--accent-ink)]"
             delay={0.09}
           />
         </h2>
@@ -949,7 +953,7 @@ function About({
               >
                 <CountUp
                   value={m.value}
-                  className="display-tight num block whitespace-nowrap text-[clamp(2.1rem,4vw,4rem)] text-[var(--accent)]"
+                  className="display-tight num block whitespace-nowrap text-[clamp(2.1rem,4vw,4rem)] text-[var(--accent-ink)]"
                 />
                 <p className="mt-2.5 max-w-[24ch] text-[0.95rem] text-[var(--ink-soft)]">
                   {m.label}
@@ -1014,7 +1018,7 @@ function Work({
                   {...(p.url
                     ? { href: p.url, target: "_blank", rel: "noreferrer" }
                     : {})}
-                  className="crosshair-frame group flex h-full flex-col bg-white transition-[box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_32px_70px_-28px_rgba(20,70,240,0.28)]"
+                  className="crosshair-frame group flex h-full flex-col bg-[var(--card)] transition-[box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_32px_70px_-28px_rgba(20,70,240,0.28)]"
                 >
                   {/* Parallax Artwork Stage */}
                   <div className="p-4 pb-0 sm:p-6 sm:pb-0">
@@ -1034,13 +1038,13 @@ function Work({
                   {/* Crisp Editorial Body */}
                   <div className="flex flex-1 flex-col p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-4 text-[0.8125rem] font-semibold text-[var(--ink-mute)]">
-                      <span className="num text-[var(--accent)]">
+                      <span className="num text-[var(--accent-ink)]">
                         {pad(i + 1)}
                       </span>
                       <span>{p.category}</span>
                     </div>
 
-                    <h3 className="font-display mt-3.5 text-[clamp(1.5rem,2.4vw,2.2rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent)]">
+                    <h3 className="font-display mt-3.5 text-[clamp(1.5rem,2.4vw,2.2rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent-ink)]">
                       {p.name}
                     </h3>
 
@@ -1154,7 +1158,7 @@ function Expertise({ skills }: { skills: PortfolioData["skills"] }) {
   return (
     <section
       id="expertise"
-      className={`relative overflow-hidden bg-[#06102A] py-[clamp(5.5rem,11vw,9.5rem)] text-white ${GUTTER}`}
+      className={`relative overflow-hidden border-y border-white/[0.06] bg-[#06102A] py-[clamp(5.5rem,11vw,9.5rem)] text-white ${GUTTER}`}
     >
       {/* Living Animated Midnight Cobalt Gradient Stage */}
       <AmbientGradientStage variant="midnight" />
@@ -1219,7 +1223,7 @@ function Experience({
   return (
     <section
       id="experience"
-      className={`bg-white py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
+      className={`bg-[var(--bg)] py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
     >
       <div className="mb-12 md:mb-14">
         <RevealWords
@@ -1228,7 +1232,7 @@ function Experience({
           className="display-tight text-[clamp(2.5rem,5.5vw,5.25rem)]"
         />
       </div>
-      <ul className="border-t border-[var(--ink)]">
+      <ul className="border-t border-[var(--line)]">
         {experiences.map((e, i) => (
           <li
             key={e.id}
@@ -1242,7 +1246,7 @@ function Experience({
                 {e.period}
               </p>
               <div className="md:col-span-5">
-                <h3 className="font-display text-[clamp(1.5rem,2.5vw,2.35rem)] font-bold leading-[1.08] tracking-[-0.03em] transition-colors duration-300 group-hover:text-[var(--accent)]">
+                <h3 className="font-display text-[clamp(1.5rem,2.5vw,2.35rem)] font-bold leading-[1.08] tracking-[-0.03em] transition-colors duration-300 group-hover:text-[var(--accent-ink)]">
                   {e.role}
                 </h3>
                 {e.companyUrl ? (
@@ -1250,12 +1254,12 @@ function Experience({
                     href={e.companyUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="link-sweep mt-2 inline-block text-[1rem] font-semibold text-[var(--accent)]"
+                    className="link-sweep mt-2 inline-block text-[1rem] font-semibold text-[var(--accent-ink)]"
                   >
                     {e.company}
                   </a>
                 ) : (
-                  <p className="mt-2 text-[1rem] font-semibold text-[var(--accent)]">
+                  <p className="mt-2 text-[1rem] font-semibold text-[var(--accent-ink)]">
                     {e.company}
                   </p>
                 )}
@@ -1315,7 +1319,7 @@ function Reviews({
                 type="button"
                 onClick={() => go(dir)}
                 aria-label={dir < 0 ? "Previous review" : "Next review"}
-                className="grid size-11 place-items-center rounded-full border border-[var(--ink)]/18 bg-white/75 transition-colors duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                className="grid size-11 place-items-center rounded-full border border-[var(--line)] bg-[var(--card)]/90 text-[var(--ink)] transition-colors duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
               >
                 <ArrowIcon
                   className={`size-5 ${dir < 0 ? "-rotate-[135deg]" : "rotate-45"}`}
@@ -1330,7 +1334,7 @@ function Reviews({
         <div className="md:col-span-1">
           <span
             aria-hidden
-            className="font-display block text-[4.5rem] font-black leading-[0.65] text-[var(--accent)]"
+            className="font-display block text-[4.5rem] font-black leading-[0.65] text-[var(--accent-ink)]"
           >
             “
           </span>
@@ -1384,11 +1388,11 @@ function Reviews({
                   aria-label={`Show review ${i + 1}`}
                   className="group flex flex-1 items-center py-3"
                 >
-                  <span className="relative block h-[3px] w-full overflow-hidden rounded-full bg-[var(--ink)]/12">
+                  <span className="relative block h-[3px] w-full overflow-hidden rounded-full bg-[var(--ink)]/14">
                     {i === current && (
                       <motion.span
                         key={current}
-                        className="absolute inset-0 origin-left bg-[var(--accent)]"
+                        className="absolute inset-0 origin-left bg-[var(--accent-ink)]"
                         initial={{ scaleX: 0 }}
                         animate={{ scaleX: 1 }}
                         transition={{
@@ -1398,7 +1402,7 @@ function Reviews({
                       />
                     )}
                     {i < current && (
-                      <span className="absolute inset-0 bg-[var(--accent)]/45" />
+                      <span className="absolute inset-0 bg-[var(--accent-ink)]/45" />
                     )}
                   </span>
                 </button>
@@ -1483,7 +1487,7 @@ function Contact({ settings }: { settings: Settings }) {
   return (
     <section
       id="contact"
-      className="relative overflow-hidden bg-gradient-to-b from-[var(--accent)] via-[#0E36C4] to-[#06102A] text-white"
+      className="relative overflow-hidden bg-gradient-to-b from-[var(--contact-from)] via-[var(--contact-via)] to-[var(--contact-to)] text-white"
     >
       {/* Living Animated Twilight Cobalt Gradient Stage */}
       <AmbientGradientStage variant="twilight" />

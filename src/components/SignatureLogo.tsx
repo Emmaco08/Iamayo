@@ -17,7 +17,7 @@ export function BrandWordmark({
   return (
     <span
       className={`group inline-flex items-center select-none ${
-        inverted ? "text-white" : "text-[var(--accent)]"
+        inverted ? "text-white" : "text-[var(--accent-ink)]"
       }`}
       title={label}
     >
@@ -101,7 +101,7 @@ export function MenuTriggerButton({
       className={`group relative inline-flex h-11 items-center gap-2.5 overflow-hidden rounded-full border px-3.5 transition-[background-color,border-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] focus-visible:outline-2 sm:px-4 ${
         isLight
           ? "border-white/28 bg-white/10 text-white hover:border-white/55 hover:bg-white/18 focus-visible:outline-white"
-          : "border-[#06102A]/14 bg-[#F3F6FE] text-[#06102A] hover:border-[#1446F0]/45 hover:bg-[#1446F0] hover:text-white focus-visible:outline-[#1446F0]"
+          : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white focus-visible:outline-[var(--accent)]"
       }`}
     >
       {/* Rolling kinetic MENU / CLOSE label (pixel-locked h-4 slot prevents subpixel offset) */}

@@ -47,6 +47,38 @@ export function scrollToTarget(target: string | number) {
   }
 }
 
+/**
+ * Instant, zero-stutter section jump used while an opaque transition curtain
+ * covers the viewport so parting curtains unveil the target section cleanly in place.
+ */
+export function jumpToTargetInstant(target: string | number) {
+  if (typeof window === "undefined") return;
+  let top = 0;
+  if (typeof target === "number") {
+    top = target;
+  } else {
+    const el = document.querySelector(target);
+    if (!el) return;
+    top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 12);
+  }
+
+  const prevHtmlOverflow = document.documentElement.style.overflow;
+  const prevBodyOverflow = document.body.style.overflow;
+  document.documentElement.style.overflow = "";
+  document.body.style.overflow = "";
+
+  if (lenisInstance) {
+    lenisInstance.start();
+    lenisInstance.scrollTo(top, { immediate: true, force: true });
+    if (prevHtmlOverflow === "hidden") lenisInstance.stop();
+  } else {
+    window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+  }
+
+  document.documentElement.style.overflow = prevHtmlOverflow;
+  document.body.style.overflow = prevBodyOverflow;
+}
+
 export function setScrollLocked(locked: boolean) {
   if (lenisInstance) {
     if (locked) lenisInstance.stop();
