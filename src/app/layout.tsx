@@ -18,20 +18,107 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
+const SITE_URL = "https://iamayo.vercel.app";
+
 export const metadata: Metadata = {
-  title: "iamÅyo — Web3 Community Manager & Moderator",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "iamÅyo — Web3 Community Manager & Moderator",
+    template: "%s · iamÅyo",
+  },
   description:
-    "Portfolio of Ayo (@ayoonchain_), Web3 Community Manager and Moderator building safe, active, high-retention communities on Solana and across onchain ecosystems.",
+    "Portfolio of Ayo (@ayoonchain_), Web3 Community Manager and Moderator building safe, active, high-retention Discord and Telegram communities across Solana and onchain ecosystems since 2022.",
+  keywords: [
+    "iamÅyo",
+    "iamayo",
+    "ayoonchain",
+    "Web3 Community Manager",
+    "Web3 Moderator",
+    "Solana Community Manager",
+    "Discord Architect",
+    "Discord Security Moderator",
+    "Telegram Community Manager",
+    "Crypto Community Growth",
+  ],
+  authors: [{ name: "Ayo", url: "https://x.com/ayoonchain_" }],
+  creator: "Ayo (@ayoonchain_)",
+  publisher: "iamÅyo",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "iamÅyo",
     title: "iamÅyo — Web3 Community Manager & Moderator",
     description:
-      "Web3 Community Manager and Moderator building safe, active communities on Solana and across onchain ecosystems.",
-    type: "website",
+      "Strategic Web3 moderation that drives real retention. Building safe, active, high-trust communities across Solana and onchain ecosystems since 2022.",
   },
+  twitter: {
+    card: "summary_large_image",
+    creator: "@ayoonchain_",
+    title: "iamÅyo — Web3 Community Manager & Moderator",
+    description:
+      "Web3 Community Manager & Moderator building safe, active, high-retention communities on Solana and across onchain ecosystems.",
+  },
+  category: "portfolio",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1446F0",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1446F0" },
+    { media: "(prefers-color-scheme: dark)", color: "#06102A" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}/#person`,
+      name: "Ayo",
+      alternateName: ["iamÅyo", "@ayoonchain_"],
+      url: SITE_URL,
+      image: `${SITE_URL}/images/ayo-portrait.jpg`,
+      jobTitle: "Web3 Community Manager & Moderator",
+      description:
+        "Web3 Community Manager and Moderator specializing in Solana ecosystems, Discord architecture, anti-scam defense, and community retention.",
+      sameAs: ["https://x.com/ayoonchain_", "https://t.me/ayoonchain"],
+      knowsAbout: [
+        "Web3 Community Management",
+        "Solana Ecosystem",
+        "Discord Server Architecture",
+        "Auto-Mod & Security",
+        "Telegram Moderation",
+        "Community Retention",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "iamÅyo",
+      description:
+        "Portfolio of Ayo (@ayoonchain_), Web3 Community Manager & Moderator.",
+      publisher: { "@id": `${SITE_URL}/#person` },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -42,6 +129,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${archivo.variable} ${interTight.variable}`}>
       <body className="min-h-dvh antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+        />
         {children}
         <Toaster
           position="bottom-center"

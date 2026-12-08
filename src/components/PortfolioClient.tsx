@@ -27,7 +27,9 @@ import { isVideoMediaUrl } from "@/lib/image-upload";
 import { BrandWordmark, MenuTriggerButton } from "@/components/SignatureLogo";
 import { IntroPreloader } from "@/components/IntroPreloader";
 import {
+  AmbientGradientStage,
   ArrowIcon,
+  ClipReveal,
   CountUp,
   DiscordIcon,
   EASE_IN_OUT,
@@ -39,8 +41,9 @@ import {
   ScrollHighlight,
   ScrollProgressBar,
   SmoothScroll,
-  StarGlyph,
   TelegramIcon,
+  TiltShowcaseCard,
+  VelocityMarquee,
   XIcon,
   scrollToTarget,
   setScrollLocked,
@@ -73,6 +76,35 @@ function initials(name: string) {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+function useActiveSection(hrefs: string[]) {
+  const [active, setActive] = useState<string>("");
+
+  useEffect(() => {
+    const ids = hrefs.map((h) => h.replace(/^#/, "")).filter(Boolean);
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (!elements.length) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActive(`#${visible[0].target.id}`);
+        }
+      },
+      { rootMargin: "-32% 0px -45% 0px", threshold: [0.1, 0.3, 0.55] }
+    );
+
+    elements.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [hrefs]);
+
+  return active;
+}
 
 /* ================================================================== */
 /* Root                                                                */
@@ -112,6 +144,9 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
     testimonials.length,
   ]);
 
+  const navHrefs = useMemo(() => navItems.map((i) => i.href), [navItems]);
+  const activeSection = useActiveSection(navHrefs);
+
   const style = {
     "--accent": settings.accentLight || "#1446F0",
     "--navy": settings.accentDark || "#06102A",
@@ -142,6 +177,7 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
         <DockedHeader
           settings={settings}
           navItems={navItems}
+          activeSection={activeSection}
           menuOpen={menuOpen}
           onMenu={() => setMenuOpen(true)}
         />
@@ -150,12 +186,13 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
           items={navItems}
+          activeSection={activeSection}
           settings={settings}
         />
 
         <main id="main-content">
           {settings.showMarquee && settings.marqueeWords.length > 0 && (
-            <Marquee words={settings.marqueeWords} />
+            <VelocityMarquee words={settings.marqueeWords} />
           )}
 
           <About
@@ -522,14 +559,13 @@ function Hero({
       onPointerLeave={handlePointerLeave}
       className="relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden bg-[var(--accent)] text-white"
     >
-      {/* Plane 1: Atmospheric Studio Radial Halo */}
+      {/* Plane 1: Living Animated Atmospheric Cobalt Studio Gradient */}
       <motion.div
         aria-hidden
         style={reduce ? undefined : { x: planeBackX, y: planeBackY }}
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute -inset-4"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(52%_50%_at_50%_48%,rgba(255,255,255,0.22)_0%,rgba(20,70,240,0)_72%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#06102A]/28 to-transparent" />
+        <AmbientGradientStage variant="hero" />
       </motion.div>
 
       {/* Liquid Glassmorphism Top Navigation */}
@@ -664,17 +700,19 @@ function Hero({
 }
 
 /* ================================================================== */
-/* Floating Liquid Glassmorphism Header (after hero)                   */
+/* Floating Liquid Glassmorphism Header with Active Section Pill       */
 /* ================================================================== */
 
 function DockedHeader({
   settings,
   navItems,
+  activeSection,
   menuOpen,
   onMenu,
 }: {
   settings: Settings;
   navItems: { label: string; href: string }[];
+  activeSection: string;
   menuOpen: boolean;
   onMenu: () => void;
 }) {
@@ -716,16 +754,34 @@ function DockedHeader({
               aria-label="Primary sections"
               className="hidden items-center gap-1 lg:flex"
             >
-              {navItems.map((item) => (
-                <button
-                  key={item.href}
-                  type="button"
-                  onClick={() => scrollToTarget(item.href)}
-                  className="rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[var(--ink-soft)] transition-colors duration-200 hover:bg-white/75 hover:text-[var(--accent)]"
-                >
-                  {item.label}
-                </button>
-              ))}
+              {navItems.map((item) => {
+                const isActive = activeSection === item.href;
+                return (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onClick={() => scrollToTarget(item.href)}
+                    className={`relative rounded-full px-3.5 py-2 text-[0.9rem] font-medium transition-colors duration-200 ${
+                      isActive
+                        ? "text-white"
+                        : "text-[var(--ink-soft)] hover:text-[var(--accent)]"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="active-nav-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 340,
+                          damping: 30,
+                        }}
+                        className="absolute inset-0 rounded-full bg-[var(--accent)] shadow-[0_6px_18px_-6px_rgba(20,70,240,0.65)]"
+                      />
+                    )}
+                    <span className="relative z-10">{item.label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
             <MenuTriggerButton
@@ -741,19 +797,21 @@ function DockedHeader({
 }
 
 /* ================================================================== */
-/* Lag-Free D.A.D-Inspired Architectural Editorial Menu Drawer         */
-/* Pure GPU translate3d + opacity (ZERO blur/clip-path mobile lag!)    */
+/* Cinema Full-Screen Two-Stage Architectural Curtain Menu             */
+/* Pure GPU translate3d open/close + mobile safe-area clearance        */
 /* ================================================================== */
 
 function MenuOverlay({
   open,
   onClose,
   items,
+  activeSection,
   settings,
 }: {
   open: boolean;
   onClose: () => void;
   items: { label: string; href: string }[];
+  activeSection: string;
   settings: Settings;
 }) {
   useEffect(() => {
@@ -766,7 +824,7 @@ function MenuOverlay({
 
   const go = (href: string) => {
     onClose();
-    window.setTimeout(() => scrollToTarget(href), 280);
+    window.setTimeout(() => scrollToTarget(href), 360);
   };
 
   return (
@@ -777,38 +835,69 @@ function MenuOverlay({
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation menu"
-          className="fixed inset-0 z-[60] flex justify-end"
+          className="fixed inset-0 z-[60] overflow-hidden"
         >
-          {/* Fast solid-opacity scrim — no expensive animated backdrop-blur */}
-          <motion.button
-            type="button"
-            aria-label="Close navigation menu backdrop"
-            onClick={onClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="fixed inset-0 bg-[#06102A]/55"
+          {/* Stage 1: Leading Electric Cobalt Curtain — sweeps first on open, trails cleanly on close */}
+          <motion.div
+            aria-hidden
+            initial={{ y: "-100%" }}
+            animate={{
+              y: "0%",
+              transition: { duration: 0.42, ease: EASE_IN_OUT },
+            }}
+            exit={{
+              y: "-100%",
+              transition: { duration: 0.34, delay: 0.08, ease: EASE_IN_OUT },
+            }}
+            className="fixed inset-0 bg-[#1446F0] will-change-transform"
           />
 
-          {/* Crisp Editorial Gallery Panel (D.A.D-inspired light paper & ink in Blue & White) */}
+          {/* Stage 2: Deep Midnight Atmospheric Canvas — follows 60ms behind on open, lifts first on close */}
           <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: "0%" }}
-            exit={{ x: "100%" }}
-            transition={{ duration: 0.36, ease: EASE_OUT }}
-            className="relative z-10 flex h-dvh w-full max-w-[30rem] flex-col justify-between overflow-y-auto bg-[#F7F9FF] text-[#06102A] shadow-[-24px_0_64px_-20px_rgba(6,16,42,0.35)] will-change-transform"
+            initial={{ y: "-100%" }}
+            animate={{
+              y: "0%",
+              transition: { duration: 0.48, delay: 0.06, ease: EASE_IN_OUT },
+            }}
+            exit={{
+              y: "-100%",
+              transition: { duration: 0.36, delay: 0.02, ease: EASE_IN_OUT },
+            }}
+            className="relative z-10 flex h-dvh w-full flex-col overflow-y-auto bg-[#06102A] text-white will-change-transform"
           >
+            {/* Subtle Living Cobalt Atmospheric Gradient */}
+            <AmbientGradientStage variant="menu" />
+
             {/* Top Bar */}
-            <div className="flex items-center justify-between border-b border-[#06102A]/12 px-6 py-5">
-              <BrandWordmark label={settings.signatureText} />
+            <motion.div
+              initial={{ opacity: 0, y: -12 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.36, delay: 0.22, ease: EASE_OUT },
+              }}
+              exit={{
+                opacity: 0,
+                y: -8,
+                transition: { duration: 0.16, ease: "easeIn" },
+              }}
+              className={`relative z-10 flex items-center justify-between border-b border-white/12 py-4 md:py-5 ${GUTTER}`}
+            >
+              <button
+                type="button"
+                onClick={() => go("#top")}
+                aria-label={`${settings.signatureText} home`}
+                className="inline-flex min-h-11 items-center rounded-lg"
+              >
+                <BrandWordmark label={settings.signatureText} inverted />
+              </button>
 
               <button
                 type="button"
                 onClick={onClose}
                 autoFocus
                 aria-label="Close navigation menu"
-                className="group inline-flex size-11 items-center justify-center rounded-xl border border-[#06102A]/18 bg-white text-[#06102A] transition-[background-color,border-color,color,transform] duration-200 hover:border-[#1446F0] hover:bg-[#1446F0] hover:text-white active:scale-95"
+                className="group inline-flex size-11 items-center justify-center rounded-full border border-white/22 bg-white/8 text-white transition-[background-color,border-color,transform] duration-200 hover:border-[#1446F0] hover:bg-[#1446F0] active:scale-95"
               >
                 <svg
                   viewBox="0 0 20 20"
@@ -824,134 +913,165 @@ function MenuOverlay({
                   />
                 </svg>
               </button>
-            </div>
+            </motion.div>
 
-            {/* Editorial Navigation List with generous spacing & ink-brush hover sweep */}
-            <nav aria-label="Menu navigation" className="flex-1 px-6 py-6">
-              <ul className="border-t border-[#06102A]/12">
-                {items.map((item, i) => (
-                  <li
-                    key={item.href}
-                    className="border-b border-[#06102A]/12"
-                  >
-                    <motion.button
-                      type="button"
-                      initial={{ opacity: 0, x: 18 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{
-                        duration: 0.34,
-                        ease: EASE_OUT,
-                        delay: 0.06 + i * 0.035,
-                      }}
-                      onClick={() => go(item.href)}
-                      className="group relative flex w-full items-center justify-between overflow-hidden px-3 py-5 text-left transition-colors duration-200"
-                    >
-                      <span
-                        aria-hidden
-                        className="ink-wipe-layer bg-[#1446F0]"
-                      />
-                      <span className="relative z-10 flex items-baseline gap-4">
-                        <span className="num text-xs font-semibold text-[#5F6F90] transition-colors duration-200 group-hover:text-white/75">
-                          {pad(i + 1)}
-                        </span>
-                        <span className="font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.035em] text-[#06102A] transition-colors duration-200 group-hover:text-white">
-                          {item.label}
-                        </span>
-                      </span>
-                      <ArrowIcon className="relative z-10 size-5 shrink-0 text-[#5F6F90] transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
-                    </motion.button>
-                  </li>
-                ))}
-              </ul>
-
-              {/* Bold Split-Ticket Action Block inside Drawer (D.A.D Contact CTA spirit) */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, ease: EASE_OUT, delay: 0.24 }}
-                className="mt-7"
+            {/* Monumental Navigation Grid + Direct Action Column */}
+            <div
+              className={`relative z-10 mx-auto flex w-full max-w-[82rem] flex-1 flex-col justify-between gap-5 py-5 md:grid md:grid-cols-12 md:items-center md:gap-12 md:py-10 ${GUTTER}`}
+            >
+              <nav
+                aria-label="Menu navigation"
+                className="md:col-span-7"
               >
-                <TicketButton
-                  variant="accent"
-                  fullWidth
-                  onClick={() => go("#contact")}
-                >
-                  {settings.heroCtaLabel}
-                </TicketButton>
-              </motion.div>
-            </nav>
+                <ul className="divide-y divide-white/10 border-y border-white/10">
+                  {items.map((item, i) => {
+                    const isActive = activeSection === item.href;
+                    return (
+                      <li key={item.href}>
+                        <button
+                          type="button"
+                          onClick={() => go(item.href)}
+                          className="group relative flex w-full items-center justify-between overflow-hidden py-3 text-left md:py-4.5"
+                        >
+                          <span className="inline-flex items-center gap-3.5 overflow-hidden">
+                            <motion.span
+                              initial={{ y: "115%" }}
+                              animate={{
+                                y: "0%",
+                                transition: {
+                                  duration: 0.48,
+                                  delay: 0.22 + i * 0.04,
+                                  ease: EASE_OUT,
+                                },
+                              }}
+                              exit={{
+                                y: "115%",
+                                transition: {
+                                  duration: 0.2,
+                                  ease: "easeIn",
+                                },
+                              }}
+                              className={`font-display inline-flex items-center gap-3.5 text-[clamp(1.7rem,4.4vw,3.5rem)] font-extrabold leading-[1.06] tracking-[-0.035em] transition-[color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-2.5 ${
+                                isActive
+                                  ? "text-[#7AA4FF]"
+                                  : "text-white group-hover:text-[#7AA4FF]"
+                              }`}
+                            >
+                              {isActive && (
+                                <span
+                                  aria-hidden
+                                  className="size-2.5 rounded-full bg-[#1446F0] ring-4 ring-[#1446F0]/30"
+                                />
+                              )}
+                              {item.label}
+                            </motion.span>
+                          </span>
 
-            {/* Footer Metadata & Direct Social Links */}
-            <div className="border-t border-[#06102A]/12 bg-white px-6 py-5 text-[0.875rem] text-[#435274]">
-              <p className="font-semibold text-[#06102A]">{settings.handle}</p>
-              <div className="mt-3 flex flex-wrap gap-5 font-medium">
-                {settings.xUrl && (
-                  <a
-                    className="link-sweep py-1 hover:text-[#1446F0]"
-                    href={settings.xUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                          <motion.span
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{
+                              opacity: 1,
+                              x: 0,
+                              transition: {
+                                duration: 0.35,
+                                delay: 0.28 + i * 0.04,
+                                ease: EASE_OUT,
+                              },
+                            }}
+                            exit={{ opacity: 0, transition: { duration: 0.14 } }}
+                            className="grid size-10 shrink-0 place-items-center rounded-full border border-white/14 text-white/60 transition-[background-color,border-color,color,transform] duration-300 group-hover:border-[#1446F0] group-hover:bg-[#1446F0] group-hover:text-white"
+                          >
+                            <ArrowIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          </motion.span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+
+              {/* Right / Bottom CTA + Social Metadata with generous safe-area clearance */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: 0.45, delay: 0.34, ease: EASE_OUT },
+                }}
+                exit={{
+                  opacity: 0,
+                  y: 12,
+                  transition: { duration: 0.16, ease: "easeIn" },
+                }}
+                className="flex flex-col gap-5 pb-[max(2.75rem,calc(env(safe-area-inset-bottom)+2rem))] md:col-span-5 md:gap-6 md:pb-0"
+              >
+                <div className="hidden space-y-3 md:block">
+                  <p className="font-display text-[1.25rem] font-bold tracking-[-0.02em] text-white md:text-[1.5rem]">
+                    {settings.roleTitle}
+                  </p>
+                  {settings.availabilityText && (
+                    <p className="text-[0.95rem] text-white/70">
+                      {settings.availabilityText}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <TicketButton
+                    variant="white"
+                    fullWidth
+                    onClick={() => go("#contact")}
                   >
-                    X (Twitter)
-                  </a>
-                )}
-                {settings.telegramUrl && (
-                  <a
-                    className="link-sweep py-1 hover:text-[#1446F0]"
-                    href={settings.telegramUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Telegram
-                  </a>
-                )}
-                {settings.discordUrl && (
-                  <a
-                    className="link-sweep py-1 hover:text-[#1446F0]"
-                    href={settings.discordUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Discord
-                  </a>
-                )}
-              </div>
+                    {settings.heroCtaLabel}
+                  </TicketButton>
+                </div>
+
+                <div className="border-t border-white/12 pt-5">
+                  <p className="text-[0.95rem] font-semibold text-white">
+                    {settings.handle}
+                  </p>
+                  <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[0.92rem] font-medium text-white/78">
+                    {settings.xUrl && (
+                      <a
+                        className="inline-flex min-h-10 items-center gap-2 transition-colors hover:text-[#7AA4FF]"
+                        href={settings.xUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <XIcon className="size-4" />
+                        <span>X (Twitter)</span>
+                      </a>
+                    )}
+                    {settings.telegramUrl && (
+                      <a
+                        className="inline-flex min-h-10 items-center gap-2 transition-colors hover:text-[#7AA4FF]"
+                        href={settings.telegramUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <TelegramIcon className="size-4" />
+                        <span>Telegram</span>
+                      </a>
+                    )}
+                    {settings.discordUrl && (
+                      <a
+                        className="inline-flex min-h-10 items-center gap-2 transition-colors hover:text-[#7AA4FF]"
+                        href={settings.discordUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <DiscordIcon className="size-4" />
+                        <span>Discord</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
             </div>
           </motion.div>
         </div>
       )}
     </AnimatePresence>
-  );
-}
-
-/* ================================================================== */
-/* Marquee                                                             */
-/* ================================================================== */
-
-function Marquee({ words }: { words: string[] }) {
-  const sequence = [...words, ...words, ...words];
-  const Row = () => (
-    <div className="flex shrink-0 items-center">
-      {sequence.map((w, i) => (
-        <span key={`${w}-${i}`} className="flex items-center">
-          <span className="display-tight px-[0.38em] text-[clamp(2rem,4.6vw,4.25rem)] uppercase">
-            {w}
-          </span>
-          <StarGlyph className="size-[clamp(1rem,1.8vw,1.75rem)] text-[#5B87FF]" />
-        </span>
-      ))}
-    </div>
-  );
-  return (
-    <section
-      aria-label="Focus areas"
-      className="overflow-hidden bg-[var(--navy)] py-5 text-white md:py-6"
-    >
-      <div className="marquee-track flex w-max">
-        <Row />
-        <Row />
-      </div>
-    </section>
   );
 }
 
@@ -1114,79 +1234,74 @@ function Work({
         </FadeUp>
       </div>
 
-      {/* Staggered Architectural Crosshair Cards with Scroll-Linked Parallax Artwork */}
+      {/* Staggered Architectural Crosshair Cards with 3D Tilt, Sheen & Scroll Parallax */}
       <div className="grid grid-cols-1 gap-12 px-2 md:grid-cols-2 md:gap-14 lg:gap-16">
         {projects.map((p, i) => {
           const Tag = p.url ? "a" : "div";
           return (
-            <motion.div
+            <ClipReveal
               key={p.id}
-              initial={{ opacity: 0, y: 36 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-              transition={{
-                duration: 0.85,
-                ease: EASE_OUT,
-                delay: (i % 2) * 0.1,
-              }}
+              delay={(i % 2) * 0.1}
               className={i % 2 === 1 ? "md:mt-16" : ""}
             >
-              <Tag
-                {...(p.url
-                  ? { href: p.url, target: "_blank", rel: "noreferrer" }
-                  : {})}
-                className="crosshair-frame group flex h-full flex-col bg-white transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 hover:shadow-[0_32px_70px_-28px_rgba(20,70,240,0.26)]"
-              >
-                {/* Parallax Artwork Stage */}
-                <div className="p-4 pb-0 sm:p-6 sm:pb-0">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--navy)]">
-                    <ParallaxMedia
-                      src={p.imageUrl}
-                      alt={p.name}
-                      className="size-full"
-                    />
+              <TiltShowcaseCard className="h-full">
+                <Tag
+                  {...(p.url
+                    ? { href: p.url, target: "_blank", rel: "noreferrer" }
+                    : {})}
+                  className="crosshair-frame group flex h-full flex-col bg-white transition-[box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_32px_70px_-28px_rgba(20,70,240,0.28)]"
+                >
+                  {/* Parallax Artwork Stage */}
+                  <div className="p-4 pb-0 sm:p-6 sm:pb-0">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--navy)]">
+                      <ParallaxMedia
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="size-full"
+                      />
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--navy)]/30 via-transparent to-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Crisp Editorial Body */}
+                  <div className="flex flex-1 flex-col p-5 sm:p-6">
+                    <div className="flex items-center justify-between gap-4 text-[0.8125rem] font-semibold text-[var(--ink-mute)]">
+                      <span className="num text-[var(--accent)]">
+                        {pad(i + 1)}
+                      </span>
+                      <span>{p.category}</span>
+                    </div>
+
+                    <h3 className="font-display mt-3.5 text-[clamp(1.5rem,2.4vw,2.2rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent)]">
+                      {p.name}
+                    </h3>
+
+                    <p className="mt-2 text-[0.95rem] font-medium text-[var(--ink-soft)]">
+                      {p.role}
+                    </p>
+                  </div>
+
+                  {/* Split-Ticket Bottom Strip with Feathered Cobalt Ink-Brush Wipe */}
+                  <div className="relative overflow-hidden border-t border-[var(--line)]">
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--navy)]/30 via-transparent to-transparent"
+                      className="ink-wipe-layer bg-[var(--accent)]"
                     />
+                    <div className="relative z-10 flex items-center justify-between text-[0.875rem] font-semibold text-[var(--ink)] transition-colors duration-300 group-hover:text-white">
+                      <span className="px-5 py-4 sm:px-6">
+                        Explore community
+                      </span>
+                      <span className="grid size-13 shrink-0 place-items-center border-l border-dashed border-[var(--line)] transition-colors duration-300 group-hover:border-white/25">
+                        <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-
-                {/* Crisp Editorial Body */}
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-4 text-[0.8125rem] font-semibold text-[var(--ink-mute)]">
-                    <span className="num text-[var(--accent)]">
-                      {pad(i + 1)}
-                    </span>
-                    <span>{p.category}</span>
-                  </div>
-
-                  <h3 className="font-display mt-3.5 text-[clamp(1.5rem,2.4vw,2.2rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent)]">
-                    {p.name}
-                  </h3>
-
-                  <p className="mt-2 text-[0.95rem] font-medium text-[var(--ink-soft)]">
-                    {p.role}
-                  </p>
-                </div>
-
-                {/* Split-Ticket Bottom Strip with Feathered Cobalt Ink-Brush Wipe */}
-                <div className="relative overflow-hidden border-t border-[var(--line)]">
-                  <span
-                    aria-hidden
-                    className="ink-wipe-layer bg-[var(--accent)]"
-                  />
-                  <div className="relative z-10 flex items-center justify-between text-[0.875rem] font-semibold text-[var(--ink)] transition-colors duration-300 group-hover:text-white">
-                    <span className="px-5 py-4 sm:px-6">
-                      Explore community
-                    </span>
-                    <span className="grid size-13 shrink-0 place-items-center border-l border-dashed border-[var(--line)] transition-colors duration-300 group-hover:border-white/25">
-                      <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </span>
-                  </div>
-                </div>
-              </Tag>
-            </motion.div>
+                </Tag>
+              </TiltShowcaseCard>
+            </ClipReveal>
           );
         })}
       </div>
@@ -1195,7 +1310,7 @@ function Work({
 }
 
 /* ================================================================== */
-/* What I Bring to Every Server (Midnight Navy Blueprint + Spotlights) */
+/* What I Bring to Every Server (Midnight Navy + Living Cobalt Glow)   */
 /* ================================================================== */
 
 function ExpertiseCard({
@@ -1276,15 +1391,8 @@ function Expertise({ skills }: { skills: PortfolioData["skills"] }) {
       id="expertise"
       className={`relative overflow-hidden bg-[#06102A] py-[clamp(5.5rem,11vw,9.5rem)] text-white ${GUTTER}`}
     >
-      {/* Luminous cobalt architectural glow behind stage */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 right-[-10%] size-[36rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.34)_0%,rgba(6,16,42,0)_68%)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-32 left-[-10%] size-[32rem] rounded-full bg-[radial-gradient(circle,rgba(91,135,255,0.22)_0%,rgba(6,16,42,0)_70%)]"
-      />
+      {/* Living Animated Midnight Cobalt Gradient Stage */}
+      <AmbientGradientStage variant="midnight" />
 
       <div className="relative z-10 grid gap-12 lg:grid-cols-12 lg:gap-12">
         {/* Sticky Editorial Lead + 3-Step Process Strip (D.A.D-inspired structure) */}
@@ -1612,11 +1720,8 @@ function Contact({ settings }: { settings: Settings }) {
       id="contact"
       className="relative overflow-hidden bg-gradient-to-b from-[var(--accent)] via-[#0E36C4] to-[#06102A] text-white"
     >
-      {/* Subtle twilight horizon glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_55%_at_50%_100%,rgba(91,135,255,0.3)_0%,rgba(6,16,42,0)_76%)]"
-      />
+      {/* Living Animated Twilight Cobalt Gradient Stage */}
+      <AmbientGradientStage variant="twilight" />
 
       <div className={`relative z-10 pt-[clamp(5rem,11vw,9rem)] ${GUTTER}`}>
         <RevealWords

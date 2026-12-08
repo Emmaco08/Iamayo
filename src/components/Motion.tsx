@@ -11,12 +11,14 @@ import {
 import {
   animate,
   motion,
+  useAnimationFrame,
   useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
+  useVelocity,
   type MotionValue,
 } from "motion/react";
 import Lenis from "lenis";
@@ -51,13 +53,13 @@ export function setScrollLocked(locked: boolean) {
     else lenisInstance.start();
   }
   document.documentElement.style.overflow = locked ? "hidden" : "";
+  document.body.style.overflow = locked ? "hidden" : "";
 }
 
 export function SmoothScroll() {
   const reduce = useReducedMotion();
   useEffect(() => {
     if (reduce) return;
-    // Skip Lenis on coarse touch pointers so mobile keeps 120Hz native inertia
     const isTouchOnly =
       typeof window !== "undefined" &&
       window.matchMedia("(pointer: coarse)").matches &&
@@ -106,6 +108,250 @@ export function ScrollProgressBar() {
       style={{ scaleX }}
       className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] origin-left bg-gradient-to-r from-[#5B87FF] via-[#1446F0] to-[#7AA2FF]"
     />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Living GPU-Composited Cobalt Atmospheric Gradient Stage             */
+/* ------------------------------------------------------------------ */
+
+export function AmbientGradientStage({
+  variant = "hero",
+}: {
+  variant?: "hero" | "midnight" | "twilight" | "menu";
+}) {
+  if (variant === "hero") {
+    return (
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        {/* Top-left bright sapphire studio sweep */}
+        <div className="ambient-orb-a absolute -left-[12%] -top-[18%] h-[42rem] w-[42rem] rounded-full bg-[radial-gradient(circle,rgba(122,172,255,0.42)_0%,rgba(53,110,255,0.16)_46%,transparent_72%)] blur-3xl" />
+        {/* Bottom-right deep royal abyss contrast */}
+        <div className="ambient-orb-b absolute -bottom-[24%] -right-[14%] h-[46rem] w-[46rem] rounded-full bg-[radial-gradient(circle,rgba(5,18,74,0.68)_0%,rgba(10,36,148,0.28)_50%,transparent_74%)] blur-3xl" />
+        {/* Center portrait halo crown */}
+        <div className="ambient-orb-c absolute left-1/2 top-[44%] h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.22)_0%,rgba(116,164,255,0.08)_45%,transparent_72%)] blur-2xl" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#06102A]/35 to-transparent" />
+      </div>
+    );
+  }
+
+  if (variant === "midnight") {
+    return (
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="ambient-orb-a absolute -right-[12%] -top-[18%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.38)_0%,rgba(20,70,240,0.08)_48%,transparent_70%)] blur-3xl" />
+        <div className="ambient-orb-b absolute -bottom-[20%] -left-[10%] h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(circle,rgba(91,135,255,0.26)_0%,rgba(20,70,240,0.06)_50%,transparent_72%)] blur-3xl" />
+        <div className="ambient-orb-c absolute left-[42%] top-[35%] h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(45,105,255,0.16)_0%,transparent_68%)] blur-3xl" />
+      </div>
+    );
+  }
+
+  if (variant === "menu") {
+    return (
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="ambient-orb-a absolute -right-[18%] -top-[14%] h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.36)_0%,rgba(20,70,240,0.08)_46%,transparent_72%)] blur-3xl" />
+        <div className="ambient-orb-b absolute -bottom-[18%] -left-[14%] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(82,132,255,0.22)_0%,transparent_70%)] blur-3xl" />
+      </div>
+    );
+  }
+
+  // twilight (Contact + Footer)
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <div className="ambient-orb-a absolute -left-[12%] -top-[12%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(120,168,255,0.28)_0%,rgba(20,70,240,0.08)_50%,transparent_72%)] blur-3xl" />
+      <div className="ambient-orb-b absolute -right-[10%] top-[28%] h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,rgba(5,16,56,0.52)_0%,transparent_72%)] blur-3xl" />
+      <div className="ambient-orb-c absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_58%_at_50%_100%,rgba(91,135,255,0.34)_0%,rgba(6,16,42,0)_76%)]" />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Scroll-Velocity Reactive Kinetic Marquee                            */
+/* ------------------------------------------------------------------ */
+
+export function VelocityMarquee({
+  words,
+}: {
+  words: string[];
+}) {
+  const reduce = useReducedMotion();
+  const baseX = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const scrollVelocity = useVelocity(scrollY);
+  const smoothVelocity = useSpring(scrollVelocity, {
+    damping: 46,
+    stiffness: 320,
+  });
+  const velocityFactor = useTransform(smoothVelocity, [-2400, 2400], [-3.5, 3.5]);
+  const directionRef = useRef(-1);
+  const hoveredRef = useRef(false);
+
+  useAnimationFrame((_, delta) => {
+    if (reduce || hoveredRef.current) return;
+    const vf = velocityFactor.get();
+    if (vf < -0.15) directionRef.current = 1;
+    else if (vf > 0.15) directionRef.current = -1;
+
+    // Base speed in % per second across half-track loop (-50% -> 0%)
+    const speed = 2.6 + Math.min(Math.abs(vf) * 1.9, 7.5);
+    let next = baseX.get() + directionRef.current * speed * (delta / 1000);
+    if (next <= -50) next += 50;
+    if (next > 0) next -= 50;
+    baseX.set(next);
+  });
+
+  const x = useTransform(baseX, (v) => `${v}%`);
+  const sequence = [...words, ...words, ...words];
+
+  const Row = () => (
+    <div className="flex shrink-0 items-center">
+      {sequence.map((w, i) => (
+        <span key={`${w}-${i}`} className="flex items-center">
+          <span className="display-tight px-[0.38em] text-[clamp(2rem,4.6vw,4.25rem)] uppercase">
+            {w}
+          </span>
+          <StarGlyph className="size-[clamp(1rem,1.8vw,1.75rem)] text-[#5B87FF]" />
+        </span>
+      ))}
+    </div>
+  );
+
+  return (
+    <section
+      aria-label="Focus areas"
+      onPointerEnter={() => {
+        hoveredRef.current = true;
+      }}
+      onPointerLeave={() => {
+        hoveredRef.current = false;
+      }}
+      className="relative overflow-hidden border-y border-white/10 bg-[var(--navy)] py-5 text-white md:py-6"
+    >
+      <motion.div
+        style={reduce ? undefined : { x }}
+        className="flex w-max will-change-transform"
+      >
+        <Row />
+        <Row />
+      </motion.div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Interactive 3D Micro-Tilt & Specular Sheen Showcase Card Wrapper    */
+/* ------------------------------------------------------------------ */
+
+export function TiltShowcaseCard({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const sheenRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const srx = useSpring(rx, { stiffness: 180, damping: 22, mass: 0.5 });
+  const sry = useSpring(ry, { stiffness: 180, damping: 22, mass: 0.5 });
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (reduce || e.pointerType !== "mouse" || !outerRef.current) return;
+    const rect = outerRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    ry.set((px - 0.5) * 5.5);
+    rx.set((0.5 - py) * 5.5);
+    if (sheenRef.current) {
+      sheenRef.current.style.setProperty("--sx", `${e.clientX - rect.left}px`);
+      sheenRef.current.style.setProperty("--sy", `${e.clientY - rect.top}px`);
+    }
+  }
+
+  function handlePointerLeave() {
+    rx.set(0);
+    ry.set(0);
+  }
+
+  return (
+    <div
+      ref={outerRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={{ perspective: "1100px" }}
+      className={`group/tilt relative ${className}`}
+    >
+      <motion.div
+        style={
+          reduce
+            ? undefined
+            : {
+                rotateX: srx,
+                rotateY: sry,
+                transformStyle: "preserve-3d",
+              }
+        }
+        className="relative h-full will-change-transform"
+      >
+        {children}
+        <div
+          ref={sheenRef}
+          aria-hidden
+          className="card-sheen pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover/tilt:opacity-100"
+        />
+      </motion.div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Editorial Shutter Clip Reveal (variety beyond plain opacity fades)  */
+/* ------------------------------------------------------------------ */
+
+export function ClipReveal({
+  children,
+  className = "",
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={
+        reduce
+          ? false
+          : {
+              opacity: 0,
+              y: 34,
+              clipPath: "inset(10% 0% 0% 0%)",
+            }
+      }
+      whileInView={{
+        opacity: 1,
+        y: 0,
+        clipPath: "inset(0% 0% 0% 0%)",
+      }}
+      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+      transition={{ duration: 0.86, ease: EASE_OUT, delay }}
+    >
+      {children}
+    </motion.div>
   );
 }
 

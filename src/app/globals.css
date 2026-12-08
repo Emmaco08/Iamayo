@@ -119,62 +119,70 @@ textarea {
 .glass-nav-floating {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.86) 0%,
-    rgba(240, 245, 255, 0.78) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(240, 245, 255, 0.8) 100%
   );
   backdrop-filter: blur(24px) saturate(200%);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
     0 16px 40px -14px rgba(6, 16, 42, 0.22),
     0 2px 10px -2px rgba(20, 70, 240, 0.12);
 }
 
-/* Yanndo-inspired mechanical conveyor & split trapdoor halves */
-@keyframes belt-dots {
-  from {
-    background-position-x: 0px;
+/* GPU-Composited Living Cobalt Atmospheric Gradient Orbs */
+@keyframes aurora-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
   }
-  to {
-    background-position-x: 24px;
+  33% {
+    transform: translate3d(8%, 6%, 0) scale(1.1);
+  }
+  66% {
+    transform: translate3d(-2%, 10%, 0) scale(0.95);
   }
 }
 
-.conveyor-track {
-  background-color: #ffffff;
-  border: 1.5px solid rgba(6, 16, 42, 0.72);
-  border-radius: 999px;
-  box-shadow: 0 6px 20px -10px rgba(20, 70, 240, 0.22);
-  overflow: hidden;
+@keyframes aurora-drift-b {
+  0%,
+  100% {
+    transform: translate3d(6%, 5%, 0) scale(1.04);
+  }
+  40% {
+    transform: translate3d(-9%, -5%, 0) scale(0.94);
+  }
+  75% {
+    transform: translate3d(4%, -9%, 0) scale(1.12);
+  }
 }
 
-.trapdoor-half-left {
-  background-color: #ffffff;
-  border: 1.5px solid rgba(6, 16, 42, 0.72);
-  border-radius: 999px;
-  overflow: hidden;
+@keyframes aurora-drift-c {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(7%, -7%, 0) scale(1.08);
+  }
 }
 
-.trapdoor-half-right {
-  background-color: #ffffff;
-  border: 1.5px solid rgba(6, 16, 42, 0.72);
-  border-radius: 999px;
-  overflow: hidden;
+.ambient-orb-a {
+  animation: aurora-drift-a 16s ease-in-out infinite;
+  will-change: transform;
 }
 
-.conveyor-dots {
-  background-image: radial-gradient(
-    circle,
-    rgba(20, 70, 240, 0.8) 1.35px,
-    transparent 1.45px
-  );
-  background-size: 12px 100%;
-  background-repeat: repeat-x;
-  background-position: 0 center;
-  animation: belt-dots 0.95s linear infinite;
+.ambient-orb-b {
+  animation: aurora-drift-b 21s ease-in-out infinite;
+  will-change: transform;
 }
 
-/* D.A.D-inspired architectural crop-mark crosshair card */
+.ambient-orb-c {
+  animation: aurora-drift-c 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Architectural crop-mark crosshair card */
 .crosshair-frame {
   position: relative;
   border: 1px solid rgba(6, 16, 42, 0.15);
@@ -205,8 +213,8 @@ textarea {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.065) 0%,
-    rgba(255, 255, 255, 0.025) 100%
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.028) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.14);
   transition: border-color 0.35s var(--ease-out), transform 0.35s var(--ease-out);
@@ -220,15 +228,15 @@ textarea {
   opacity: 0;
   pointer-events: none;
   background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(46, 108, 255, 0.26),
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(59, 118, 255, 0.28),
     transparent 65%
   );
   transition: opacity 0.35s var(--ease-out);
 }
 
 .spotlight-card:hover {
-  border-color: rgba(127, 160, 255, 0.48);
+  border-color: rgba(139, 178, 255, 0.5);
   transform: translateY(-2px);
 }
 
@@ -236,7 +244,16 @@ textarea {
   opacity: 1;
 }
 
-/* D.A.D-inspired feathered ink-brush sweep wipe */
+/* Specular hover gleam overlay on community showcase cards */
+.card-sheen {
+  background: radial-gradient(
+    340px circle at var(--sx, 50%) var(--sy, 50%),
+    rgba(191, 212, 255, 0.22),
+    transparent 62%
+  );
+}
+
+/* Feathered ink-brush sweep wipe */
 .ink-wipe-layer {
   position: absolute;
   inset: 0;
@@ -276,22 +293,6 @@ textarea {
   transform: translateX(0%);
 }
 
-/* Marquee */
-@keyframes marquee {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-.marquee-track {
-  animation: marquee 32s linear infinite;
-}
-.marquee-track:hover {
-  animation-play-state: paused;
-}
-
 /* Underline inputs on the cobalt contact section */
 .field {
   width: 100%;
@@ -326,8 +327,9 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track,
-  .conveyor-dots {
+  .ambient-orb-a,
+  .ambient-orb-b,
+  .ambient-orb-c {
     animation: none;
   }
 }
