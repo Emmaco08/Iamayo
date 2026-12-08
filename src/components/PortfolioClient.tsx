@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -22,7 +23,9 @@ import {
 } from "motion/react";
 import { toast } from "sonner";
 import type { PortfolioData, ProjectItem } from "@/lib/types";
+import { isVideoMediaUrl } from "@/lib/image-upload";
 import { BrandWordmark, MenuTriggerButton } from "@/components/SignatureLogo";
+import { IntroPreloader } from "@/components/IntroPreloader";
 import {
   ArrowIcon,
   CountUp,
@@ -81,6 +84,11 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
   const metrics = data.metrics.filter((m) => m.visible);
   const testimonials = data.testimonials.filter((t) => t.visible);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+
+  const handleIntroFinish = useCallback(() => {
+    setIntroDone(true);
+  }, []);
 
   const navItems = useMemo(() => {
     const items: { label: string; href: string }[] = [];
@@ -110,6 +118,8 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
   return (
     <MotionConfig reducedMotion="user">
       <SmoothScroll />
+      <IntroPreloader onFinish={handleIntroFinish} />
+
       <div style={style} className="relative bg-white text-[var(--ink)]">
         <a
           href="#main-content"
@@ -122,6 +132,7 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
           settings={settings}
           navItems={navItems}
           menuOpen={menuOpen}
+          introDone={introDone}
           onMenu={() => setMenuOpen(true)}
         />
 
@@ -177,10 +188,10 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
 }
 
 /* ================================================================== */
-/* Shared controls                                                     */
+/* Split-Ticket Ink-Wipe CTA Button (D.A.D-inspired in Blue & White)   */
 /* ================================================================== */
 
-function PillButton({
+function TicketButton({
   children,
   onClick,
   href,
@@ -196,41 +207,50 @@ function PillButton({
   disabled?: boolean;
 }) {
   const palette = {
-    white: "bg-white text-[var(--accent)] shadow-[0_12px_28px_-12px_rgba(6,16,42,0.4)]",
-    accent:
-      "bg-[var(--accent)] text-white shadow-[0_14px_30px_-12px_rgba(20,70,240,0.5)] hover:bg-[var(--accent-deep)]",
-    navy: "bg-[var(--navy)] text-white",
+    white: {
+      base: "bg-white text-[var(--ink)] shadow-[0_14px_34px_-12px_rgba(6,16,42,0.45)] hover:text-white",
+      wipe: "bg-[var(--navy)]",
+      divider: "border-[var(--ink)]/20 group-hover:border-white/25",
+    },
+    accent: {
+      base: "bg-[var(--accent)] text-white shadow-[0_14px_32px_-12px_rgba(20,70,240,0.48)]",
+      wipe: "bg-[var(--navy)]",
+      divider: "border-white/25",
+    },
+    navy: {
+      base: "bg-[var(--navy)] text-white",
+      wipe: "bg-[var(--accent)]",
+      divider: "border-white/25",
+    },
   }[variant];
 
   const inner = (
     <>
-      <span className="relative z-10 overflow-hidden">
-        <span className="block transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-full">
-          {children}
-        </span>
-        <span
-          aria-hidden
-          className="absolute inset-0 block translate-y-full transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-y-0"
-        >
-          {children}
-        </span>
-      </span>
-      <span className="relative z-10 grid size-8 place-items-center rounded-full bg-current/12">
-        <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:rotate-45" />
+      <span aria-hidden className={`ink-wipe-layer ${palette.wipe}`} />
+      <span className="relative z-10 px-6 py-3.5">{children}</span>
+      <span
+        className={`relative z-10 grid size-12 shrink-0 place-items-center border-l border-dashed transition-colors duration-300 ${palette.divider}`}
+      >
+        <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </span>
     </>
   );
 
-  const cls = `group relative inline-flex min-h-12 items-center gap-3 rounded-full py-2 pl-6 pr-2 text-[0.95rem] font-semibold tracking-[-0.01em] transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(.22,1,.36,1)] active:scale-[0.98] ${palette} disabled:opacity-60`;
+  const cls = `group relative inline-flex min-h-12 items-center overflow-hidden rounded-full text-[0.9375rem] font-semibold tracking-[-0.01em] transition-[color,box-shadow,transform] duration-300 ease-[cubic-bezier(.22,1,.36,1)] active:scale-[0.98] ${palette.base} disabled:opacity-60`;
 
   return (
-    <Magnetic strength={0.22}>
+    <Magnetic strength={0.2}>
       {href ? (
         <a href={href} target="_blank" rel="noreferrer" className={cls}>
           {inner}
         </a>
       ) : (
-        <button type={type} onClick={onClick} className={cls} disabled={disabled}>
+        <button
+          type={type}
+          onClick={onClick}
+          className={cls}
+          disabled={disabled}
+        >
           {inner}
         </button>
       )}
@@ -239,7 +259,102 @@ function PillButton({
 }
 
 /* ================================================================== */
-/* Hero                                                                */
+/* Hero Portrait Video / Image with Head-Down -> Gradual Head-Raise    */
+/* ================================================================== */
+
+function HeroPortraitMedia({
+  src,
+  alt,
+  introDone,
+}: {
+  src: string;
+  alt: string;
+  introDone: boolean;
+}) {
+  const reduce = useReducedMotion();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [hasPlayed, setHasPlayed] = useState(false);
+
+  const isVideo = isVideoMediaUrl(src);
+  const isDefaultReveal =
+    src === "/videos/ayo-hero-reveal.mp4" ||
+    src === "/videos/ayo-hero-reveal.webm";
+
+  useEffect(() => {
+    if (!isVideo || !introDone || reduce) return;
+    const vid = videoRef.current;
+    if (!vid) return;
+
+    const startPlayback = () => {
+      vid.currentTime = 0;
+      const promise = vid.play();
+      if (promise) {
+        promise
+          .then(() => setHasPlayed(true))
+          .catch(() => {
+            // Autoplay fallback: if blocked, keep poster/last frame clean
+          });
+      }
+    };
+
+    if (vid.readyState >= 2) {
+      startPlayback();
+    } else {
+      vid.addEventListener("canplay", startPlayback, { once: true });
+      return () => vid.removeEventListener("canplay", startPlayback);
+    }
+  }, [isVideo, introDone, reduce, src]);
+
+  const handleReplay = () => {
+    const vid = videoRef.current;
+    if (!vid || reduce) return;
+    vid.currentTime = 0;
+    vid.play().catch(() => {});
+  };
+
+  if (isVideo && !reduce) {
+    return (
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        preload="auto"
+        poster={isDefaultReveal ? "/images/ayo-portrait-bowed.jpg" : undefined}
+        onClick={handleReplay}
+        title={hasPlayed ? "Click to replay head raise" : undefined}
+        aria-label={alt}
+        className="absolute inset-0 size-full cursor-pointer object-cover"
+      >
+        {isDefaultReveal ? (
+          <>
+            <source src="/videos/ayo-hero-reveal.webm" type="video/webm" />
+            <source src="/videos/ayo-hero-reveal.mp4" type="video/mp4" />
+          </>
+        ) : (
+          <source src={src} />
+        )}
+      </video>
+    );
+  }
+
+  // Fallback for reduced motion or custom static image / GIF uploads
+  const fallbackSrc =
+    isVideo && isDefaultReveal ? "/images/ayo-portrait.jpg" : src;
+
+  return (
+    <motion.img
+      src={fallbackSrc}
+      alt={alt}
+      initial={reduce ? false : { scale: 1.16 }}
+      animate={{ scale: 1 }}
+      transition={{ duration: 1.3, ease: EASE_OUT, delay: 0.15 }}
+      className="absolute inset-0 size-full object-cover"
+    />
+  );
+}
+
+/* ================================================================== */
+/* Hero (Multi-Plane Parallax + Glass Navbar + Monumental AYO Stage)   */
 /* ================================================================== */
 
 function WordmarkLetter({
@@ -248,12 +363,14 @@ function WordmarkLetter({
   progress,
   delay,
   spread,
+  introDone,
 }: {
   char: string;
   factor: number;
   progress: MotionValue<number>;
   delay: number;
   spread: number;
+  introDone: boolean;
 }) {
   const x = useTransform(progress, [0, 1], ["0%", `${factor * spread}%`]);
   return (
@@ -261,8 +378,8 @@ function WordmarkLetter({
       <motion.span
         className="inline-block will-change-transform"
         initial={{ y: "105%" }}
-        animate={{ y: "0%" }}
-        transition={{ duration: 1.15, ease: EASE_IN_OUT, delay }}
+        animate={introDone ? { y: "0%" } : { y: "105%" }}
+        transition={{ duration: 1.05, ease: EASE_IN_OUT, delay }}
       >
         {char}
       </motion.span>
@@ -274,13 +391,15 @@ function Wordmark({
   text,
   progress,
   spread = 0,
-  delay = 0.18,
+  delay = 0.08,
+  introDone = true,
   className = "",
 }: {
   text: string;
   progress: MotionValue<number>;
   spread?: number;
   delay?: number;
+  introDone?: boolean;
   className?: string;
 }) {
   const { containerRef, textRef, ready } = useFitText<
@@ -306,8 +425,9 @@ function Wordmark({
             char={char}
             factor={(i - (letters.length - 1) / 2) / mid}
             progress={progress}
-            delay={delay + i * 0.08}
+            delay={delay + i * 0.075}
             spread={spread}
+            introDone={introDone}
           />
         ))}
       </span>
@@ -319,11 +439,13 @@ function Hero({
   settings,
   navItems,
   menuOpen,
+  introDone,
   onMenu,
 }: {
   settings: Settings;
   navItems: { label: string; href: string }[];
   menuOpen: boolean;
+  introDone: boolean;
   onMenu: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -332,129 +454,183 @@ function Hero({
     target: ref,
     offset: ["start start", "end start"],
   });
-  const portraitY = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
+
+  // Scroll-linked transforms
+  const portraitScrollY = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
   const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 1.07]);
+
+  // Multi-plane pointer parallax (D.A.D-inspired depth planes)
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const spx = useSpring(px, { stiffness: 110, damping: 24, mass: 0.6 });
+  const spy = useSpring(py, { stiffness: 110, damping: 24, mass: 0.6 });
+  const planeBackX = useTransform(spx, [-1, 1], [-12, 12]);
+  const planeBackY = useTransform(spy, [-1, 1], [-8, 8]);
+  const planeMidX = useTransform(spx, [-1, 1], [-18, 18]);
+  const planeMidY = useTransform(spy, [-1, 1], [-10, 10]);
+  const planeFrontX = useTransform(spx, [-1, 1], [22, -22]);
+  const planeFrontY = useTransform(spy, [-1, 1], [12, -12]);
+
   const wordmark = toWordmark(settings.displayName);
+
+  function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
+    if (reduce || e.pointerType !== "mouse" || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    px.set(nx);
+    py.set(ny);
+  }
+
+  function handlePointerLeave() {
+    px.set(0);
+    py.set(0);
+  }
 
   return (
     <section
       ref={ref}
       id="top"
       data-hero-section
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       className="relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden bg-[var(--accent)] text-white"
     >
-      {/* Subtle radial studio illumination behind portrait */}
-      <div
+      {/* Plane 1: Atmospheric Studio Radial Halo & Subtle Drafting Crosshairs */}
+      <motion.div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_48%_at_50%_48%,rgba(255,255,255,0.18)_0%,rgba(20,70,240,0)_72%)]"
-      />
-
-      {/* Minimal Top Navigation */}
-      <motion.header
-        initial={reduce ? false : { opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.06 }}
-        className={`relative z-20 flex items-center justify-between py-4 md:py-6 ${GUTTER}`}
+        style={reduce ? undefined : { x: planeBackX, y: planeBackY }}
+        className="pointer-events-none absolute inset-0"
       >
-        <button
-          type="button"
-          onClick={() => scrollToTarget(0)}
-          aria-label={`${settings.signatureText} home`}
-          className="inline-flex min-h-11 items-center rounded-lg focus-visible:outline-white"
-        >
-          <BrandWordmark label={settings.signatureText} inverted />
-        </button>
+        <div className="absolute inset-0 bg-[radial-gradient(52%_50%_at_50%_48%,rgba(255,255,255,0.22)_0%,rgba(20,70,240,0)_72%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#06102A]/28 to-transparent" />
+      </motion.div>
 
-        <nav
-          aria-label="Hero quick navigation"
-          className="hidden items-center gap-6 lg:flex"
-        >
-          {navItems.map((item) => (
-            <button
-              key={item.href}
-              type="button"
-              onClick={() => scrollToTarget(item.href)}
-              className="link-sweep py-1.5 text-[0.9rem] font-medium text-white/85 transition-colors duration-200 hover:text-white"
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+      {/* Liquid Glassmorphism Top Navigation (Elevated on Mobile & Desktop) */}
+      <motion.header
+        initial={reduce ? false : { opacity: 0, y: -14 }}
+        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -14 }}
+        transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.04 }}
+        className="relative z-20 px-3 pt-3 md:px-8 md:pt-5 lg:px-12"
+      >
+        <div className="glass-nav-hero mx-auto flex h-[3.85rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
+          <button
+            type="button"
+            onClick={() => scrollToTarget(0)}
+            aria-label={`${settings.signatureText} home`}
+            className="inline-flex min-h-11 items-center rounded-lg focus-visible:outline-white"
+          >
+            <BrandWordmark label={settings.signatureText} inverted />
+          </button>
 
-        <MenuTriggerButton
-          onClick={onMenu}
-          tone="light"
-          expanded={menuOpen}
-        />
+          <nav
+            aria-label="Hero quick navigation"
+            className="hidden items-center gap-6 lg:flex"
+          >
+            {navItems.map((item) => (
+              <button
+                key={item.href}
+                type="button"
+                onClick={() => scrollToTarget(item.href)}
+                className="link-sweep py-1.5 text-[0.9rem] font-medium text-white/90 transition-colors duration-200 hover:text-white"
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <MenuTriggerButton
+            onClick={onMenu}
+            tone="light"
+            expanded={menuOpen}
+          />
+        </div>
       </motion.header>
 
-      {/* Clean Centerpiece Stage: Quiet subtitle + Monumental AYO + 3D Oval Portrait */}
-      <div className={`relative z-10 my-auto pt-4 md:pt-2 ${GUTTER}`}>
+      {/* Centerpiece Stage: Quiet Role Line + Multi-Plane AYO + Head-Raise 3D Portrait Video */}
+      <div className={`relative z-10 my-auto pt-5 md:pt-2 ${GUTTER}`}>
         <h1 className="sr-only">
           {settings.displayName} — {settings.roleTitle}
         </h1>
 
         <motion.p
           initial={reduce ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, ease: EASE_OUT, delay: 0.22 }}
-          className="mx-auto text-center text-[0.875rem] font-medium text-white/78 md:text-[0.9375rem]"
+          animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+          transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.14 }}
+          className="mx-auto text-center text-[0.875rem] font-medium text-white/82 md:text-[0.9375rem]"
         >
           {settings.roleTitle}
           {settings.sinceYear ? ` · Since ${settings.sinceYear}` : ""}
         </motion.p>
 
         <div className="relative mx-auto mt-5 w-full max-w-[66rem] pb-2 pt-[clamp(4.75rem,20vw,6.25rem)] md:mt-4 md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
-          <Wordmark
-            text={wordmark}
-            progress={scrollYProgress}
-            spread={reduce ? 0 : 10}
-          />
-
+          {/* Plane 2: Monumental Edge-to-Edge Wordmark */}
           <motion.div
-            style={reduce ? undefined : { y: portraitY, scale: portraitScale }}
-            className="pointer-events-none absolute bottom-[4%] left-1/2 z-10 w-[clamp(8.5rem,35vw,10.75rem)] -translate-x-1/2 md:bottom-[5%] md:w-[clamp(12rem,17.5vw,16.5rem)]"
+            style={reduce ? undefined : { x: planeMidX, y: planeMidY }}
+          >
+            <Wordmark
+              text={wordmark}
+              progress={scrollYProgress}
+              spread={reduce ? 0 : 10}
+              introDone={introDone || Boolean(reduce)}
+            />
+          </motion.div>
+
+          {/* Plane 3: Foreground 3D Portrait Video (Head Bowed -> Raises Up Smoothly) */}
+          <motion.div
+            style={
+              reduce
+                ? undefined
+                : {
+                    y: portraitScrollY,
+                    scale: portraitScale,
+                    x: planeFrontX,
+                  }
+            }
+            className="absolute bottom-[4%] left-1/2 z-10 w-[clamp(8.5rem,35vw,10.75rem)] -translate-x-1/2 md:bottom-[5%] md:w-[clamp(12rem,17.5vw,16.5rem)]"
           >
             <motion.div
-              initial={reduce ? false : { y: "24%", opacity: 0, scale: 0.9 }}
-              animate={{ y: "0%", opacity: 1, scale: 1 }}
-              transition={{ duration: 1.05, ease: EASE_OUT, delay: 0.34 }}
-              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[var(--navy)] shadow-[0_34px_75px_-22px_rgba(6,16,42,0.72)] ring-[5px] ring-[var(--accent)]"
+              style={reduce ? undefined : { y: planeFrontY }}
+              initial={reduce ? false : { y: "18%", opacity: 0, scale: 0.92 }}
+              animate={
+                introDone || reduce
+                  ? { y: "0%", opacity: 1, scale: 1 }
+                  : { y: "18%", opacity: 0, scale: 0.92 }
+              }
+              transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.12 }}
+              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_38px_82px_-20px_rgba(6,16,42,0.78)] ring-[5px] ring-[var(--accent)]"
             >
-              <motion.img
+              <HeroPortraitMedia
                 src={settings.portraitUrl}
                 alt={`Portrait of ${settings.displayName}`}
-                initial={reduce ? false : { scale: 1.2 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 1.4, ease: EASE_OUT, delay: 0.34 }}
-                className="absolute inset-0 size-full object-cover"
+                introDone={introDone}
               />
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/18"
+                className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/22"
               />
             </motion.div>
           </motion.div>
         </div>
       </div>
 
-      {/* Calm Centered Intro + Primary Action */}
+      {/* Centered Intro Copy + Split-Ticket Ink-Wipe CTA */}
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, ease: EASE_OUT, delay: 0.52 }}
+        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+        transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.35 }}
         className={`relative z-20 mx-auto flex flex-col items-center pb-9 pt-6 text-center md:pb-11 md:pt-5 ${GUTTER}`}
       >
-        <p className="max-w-[44ch] text-[0.98rem] leading-relaxed text-white/88 md:text-[1.0625rem]">
+        <p className="max-w-[44ch] text-[0.98rem] leading-relaxed text-white/90 md:text-[1.0625rem]">
           {settings.heroIntro}
         </p>
         <div className="mt-6">
-          <PillButton
+          <TicketButton
             variant="white"
             onClick={() => scrollToTarget("#contact")}
           >
             {settings.heroCtaLabel}
-          </PillButton>
+          </TicketButton>
         </div>
       </motion.div>
     </section>
@@ -462,7 +638,7 @@ function Hero({
 }
 
 /* ================================================================== */
-/* Docked Frosted Header (after hero) + Full-screen Menu Drawer        */
+/* Floating Liquid Glassmorphism Header (after hero) + Menu Drawer     */
 /* ================================================================== */
 
 function DockedHeader({
@@ -483,7 +659,7 @@ function DockedHeader({
     if (typeof window === "undefined") return;
     const heroEl = document.querySelector("[data-hero-section]");
     const threshold = heroEl
-      ? heroEl.getBoundingClientRect().height - 72
+      ? heroEl.getBoundingClientRect().height - 84
       : window.innerHeight * 0.72;
     setVisible(v > Math.max(260, threshold));
   });
@@ -493,44 +669,46 @@ function DockedHeader({
   return (
     <AnimatePresence>
       {showBar && (
-        <motion.header
-          initial={{ y: -76, opacity: 0 }}
+        <motion.div
+          initial={{ y: -88, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -76, opacity: 0 }}
-          transition={{ duration: 0.35, ease: EASE_OUT }}
-          className={`fixed inset-x-0 top-0 z-40 flex h-[4.25rem] items-center justify-between border-b border-[var(--line)] bg-white/90 shadow-[0_10px_30px_-20px_rgba(6,16,42,0.22)] backdrop-blur-xl ${GUTTER}`}
+          exit={{ y: -88, opacity: 0 }}
+          transition={{ duration: 0.38, ease: EASE_OUT }}
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-8 md:pt-4 lg:px-12"
         >
-          <button
-            type="button"
-            onClick={() => scrollToTarget(0)}
-            aria-label={`${settings.signatureText} back to top`}
-            className="inline-flex min-h-11 items-center rounded-xl"
-          >
-            <BrandWordmark label={settings.signatureText} />
-          </button>
+          <header className="glass-nav-floating pointer-events-auto mx-auto flex h-[3.85rem] max-w-[82rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
+            <button
+              type="button"
+              onClick={() => scrollToTarget(0)}
+              aria-label={`${settings.signatureText} back to top`}
+              className="inline-flex min-h-11 items-center rounded-xl"
+            >
+              <BrandWordmark label={settings.signatureText} />
+            </button>
 
-          <nav
-            aria-label="Primary sections"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {navItems.map((item) => (
-              <button
-                key={item.href}
-                type="button"
-                onClick={() => scrollToTarget(item.href)}
-                className="rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[var(--ink-soft)] transition-colors duration-200 hover:bg-[var(--paper)] hover:text-[var(--accent)]"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+            <nav
+              aria-label="Primary sections"
+              className="hidden items-center gap-1 lg:flex"
+            >
+              {navItems.map((item) => (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => scrollToTarget(item.href)}
+                  className="rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[var(--ink-soft)] transition-colors duration-200 hover:bg-white/75 hover:text-[var(--accent)]"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
 
-          <MenuTriggerButton
-            onClick={onMenu}
-            tone="dark"
-            expanded={menuOpen}
-          />
-        </motion.header>
+            <MenuTriggerButton
+              onClick={onMenu}
+              tone="dark"
+              expanded={menuOpen}
+            />
+          </header>
+        </motion.div>
       )}
     </AnimatePresence>
   );
@@ -568,38 +746,40 @@ function MenuOverlay({
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation menu"
-          initial={{ clipPath: "circle(0% at calc(100% - 3.5rem) 2.4rem)" }}
-          animate={{ clipPath: "circle(150% at calc(100% - 3.5rem) 2.4rem)" }}
-          exit={{ clipPath: "circle(0% at calc(100% - 3.5rem) 2.4rem)" }}
-          transition={{ duration: 0.75, ease: EASE_IN_OUT }}
-          className="fixed inset-0 z-[60] flex flex-col bg-[var(--navy)] text-white"
+          initial={{ clipPath: "circle(0% at calc(100% - 3.5rem) 2.6rem)" }}
+          animate={{ clipPath: "circle(150% at calc(100% - 3.5rem) 2.6rem)" }}
+          exit={{ clipPath: "circle(0% at calc(100% - 3.5rem) 2.6rem)" }}
+          transition={{ duration: 0.72, ease: EASE_IN_OUT }}
+          className="fixed inset-0 z-[60] flex flex-col bg-[#06102A]/96 text-white backdrop-blur-2xl"
         >
-          <div className={`flex items-center justify-between py-4 md:py-6 ${GUTTER}`}>
-            <BrandWordmark label={settings.signatureText} inverted />
+          <div className="px-3 pt-3 md:px-8 md:pt-5 lg:px-12">
+            <div className="flex h-[3.85rem] items-center justify-between px-4 md:h-[4.25rem] md:px-6">
+              <BrandWordmark label={settings.signatureText} inverted />
 
-            <button
-              type="button"
-              onClick={onClose}
-              autoFocus
-              aria-label="Close navigation menu"
-              className="group inline-flex size-11 items-center justify-center rounded-full text-white transition-colors duration-200 hover:bg-white/14"
-            >
-              <span className="relative grid size-6 place-items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90">
-                <span className="absolute h-[2px] w-5 rotate-45 rounded-full bg-current" />
-                <span className="absolute h-[2px] w-5 -rotate-45 rounded-full bg-current" />
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={onClose}
+                autoFocus
+                aria-label="Close navigation menu"
+                className="group inline-flex size-11 items-center justify-center rounded-full text-white transition-colors duration-200 hover:bg-white/14"
+              >
+                <span className="relative grid size-6 place-items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90">
+                  <span className="absolute h-[2px] w-5 rotate-45 rounded-full bg-current" />
+                  <span className="absolute h-[2px] w-5 -rotate-45 rounded-full bg-current" />
+                </span>
+              </button>
+            </div>
           </div>
 
           <nav
             aria-label="Full screen navigation"
-            className={`flex flex-1 flex-col justify-center ${GUTTER}`}
+            className={`flex flex-1 flex-col justify-center py-6 ${GUTTER}`}
           >
-            <ul>
+            <ul className="space-y-3 md:space-y-4">
               {items.map((item, i) => (
                 <li
                   key={item.href}
-                  className="overflow-hidden border-b border-white/12"
+                  className="overflow-hidden border-b border-white/12 pb-3 md:pb-4"
                 >
                   <motion.button
                     type="button"
@@ -607,14 +787,14 @@ function MenuOverlay({
                     animate={{ y: "0%" }}
                     exit={{ y: "100%" }}
                     transition={{
-                      duration: 0.68,
+                      duration: 0.65,
                       ease: EASE_OUT,
-                      delay: 0.18 + i * 0.05,
+                      delay: 0.16 + i * 0.05,
                     }}
                     onClick={() => go(item.href)}
-                    className="group flex w-full items-baseline justify-between gap-5 py-2.5 text-left md:py-3"
+                    className="group flex w-full items-center justify-between gap-6 py-2 text-left md:py-2.5"
                   >
-                    <span className="display-tight text-[clamp(2.25rem,5.5vw,4.75rem)] transition-[transform,color] duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-3 group-hover:text-[#7FA0FF]">
+                    <span className="display-tight text-[clamp(2.25rem,5.2vw,4.5rem)] transition-[transform,color] duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-3 group-hover:text-[#7FA0FF]">
                       {item.label}
                     </span>
                     <ArrowIcon className="size-6 shrink-0 text-white/45 transition-[transform,color] duration-300 group-hover:rotate-45 group-hover:text-white" />
@@ -628,8 +808,8 @@ function MenuOverlay({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ delay: 0.45 }}
-            className={`flex flex-wrap items-center justify-between gap-4 py-5 text-[0.95rem] text-white/75 ${GUTTER}`}
+            transition={{ delay: 0.4 }}
+            className={`flex flex-wrap items-center justify-between gap-4 py-6 text-[0.95rem] text-white/75 ${GUTTER}`}
           >
             <span>{settings.handle}</span>
             <div className="flex gap-6">
@@ -703,7 +883,7 @@ function Marquee({ words }: { words: string[] }) {
 }
 
 /* ================================================================== */
-/* About + metrics                                                     */
+/* About + Metrics                                                     */
 /* ================================================================== */
 
 function About({
@@ -731,7 +911,7 @@ function About({
 
       <div className="grid gap-8 border-t border-[var(--line)] pt-12 md:grid-cols-12 md:gap-10">
         <div className="md:col-span-3">
-          <FadeUp y={16}>
+          <FadeUp y={16} className="md:sticky md:top-28">
             <h3 className="font-display text-[clamp(1.35rem,2vw,1.85rem)] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
               {settings.aboutHeading}
             </h3>
@@ -826,7 +1006,7 @@ function About({
 }
 
 /* ================================================================== */
-/* Work list with cursor-follow preview                                */
+/* Work: Architectural Crosshair Cards + Reflection + Ink-Brush Hover  */
 /* ================================================================== */
 
 function Work({
@@ -836,130 +1016,98 @@ function Work({
   heading: string;
   projects: ProjectItem[];
 }) {
-  const [active, setActive] = useState<number | null>(null);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 190, damping: 24, mass: 0.45 });
-  const y = useSpring(my, { stiffness: 190, damping: 24, mass: 0.45 });
-  const reduce = useReducedMotion();
-
   return (
     <section
       id="work"
-      className={`bg-white pb-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
+      className={`bg-[var(--paper)] py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
     >
-      <div className="mb-10 flex items-end justify-between gap-6 md:mb-12">
-        <RevealWords
-          as="h2"
-          text={heading}
-          className="display-tight text-[clamp(2.5rem,5.5vw,5.25rem)]"
-        />
-        <span className="num label mb-2 shrink-0 text-[var(--ink-mute)]">
-          ({pad(projects.length)})
-        </span>
+      {/* D.A.D-inspired mirrored water-reflection section header */}
+      <div className="mb-14 md:mb-18">
+        <div className="relative inline-block">
+          <RevealWords
+            as="h2"
+            text={heading}
+            className="display-tight relative z-10 block text-[clamp(2.5rem,5.5vw,5.25rem)] text-[var(--ink)]"
+          />
+          <span
+            aria-hidden
+            className="display-tight water-reflection -mt-1.5 block text-[clamp(2.5rem,5.5vw,5.25rem)] text-[var(--accent)]"
+          >
+            {heading}
+          </span>
+        </div>
       </div>
 
-      <ul
-        className="border-t border-[var(--ink)]"
-        onPointerMove={(e) => {
-          mx.set(e.clientX);
-          my.set(e.clientY);
-        }}
-        onPointerLeave={() => setActive(null)}
-      >
+      {/* Staggered Editorial Crosshair-Framed Cards (D.A.D-inspired in Blue & White) */}
+      <div className="grid grid-cols-1 gap-10 px-2 md:grid-cols-2 md:gap-12 lg:gap-16">
         {projects.map((p, i) => {
           const Tag = p.url ? "a" : "div";
           return (
-            <li key={p.id} className="border-b border-[var(--line)]">
+            <FadeUp
+              key={p.id}
+              delay={i * 0.08}
+              className={i % 2 === 1 ? "md:mt-14" : ""}
+            >
               <Tag
                 {...(p.url
                   ? { href: p.url, target: "_blank", rel: "noreferrer" }
                   : {})}
-                onPointerEnter={(e: React.PointerEvent) =>
-                  e.pointerType === "mouse" && setActive(i)
-                }
-                onFocus={() => setActive(i)}
-                onBlur={() => setActive(null)}
-                className="group relative block overflow-hidden"
+                className="crosshair-frame group flex h-full flex-col bg-white transition-shadow duration-300 hover:shadow-[0_28px_60px_-30px_rgba(20,70,240,0.28)]"
               >
-                <span
-                  aria-hidden
-                  className="absolute inset-0 origin-bottom scale-y-0 bg-[var(--accent)] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100"
-                />
-                <div className="relative grid grid-cols-[2.25rem_1fr_auto] items-center gap-x-4 gap-y-4 px-2 py-6 transition-colors duration-300 group-hover:text-white group-focus-visible:text-white md:grid-cols-[4rem_1.5fr_1fr_1fr_3rem] md:px-4 md:py-7">
-                  <span className="num label text-[var(--ink-mute)] transition-colors duration-300 group-hover:text-white/75">
-                    {pad(i + 1)}
-                  </span>
-                  <span className="font-display text-[clamp(1.5rem,2.9vw,2.75rem)] font-bold leading-[1.04] tracking-[-0.035em] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] md:group-hover:translate-x-3">
-                    {p.name}
-                  </span>
-                  <span className="hidden text-[0.98rem] md:block">
-                    {p.category}
-                  </span>
-                  <span className="hidden text-[0.98rem] md:block">
-                    {p.role}
-                  </span>
-                  <span className="grid size-11 place-items-center justify-self-end rounded-full border border-current/25">
-                    <ArrowIcon className="size-5 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:rotate-45" />
-                  </span>
-                  {/* Mobile meta + image */}
-                  <span className="col-span-3 col-start-2 -mt-2 text-[0.9rem] text-[var(--ink-soft)] transition-colors duration-300 group-hover:text-white/80 md:hidden">
-                    {p.category} · {p.role}
-                  </span>
-                  <span className="col-span-3 block overflow-hidden rounded-2xl md:hidden">
+                {/* Visual showcase frame */}
+                <div className="p-5 pb-0 sm:p-6 sm:pb-0">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--navy)]">
                     <img
                       src={p.imageUrl}
-                      alt={`${p.name} preview`}
-                      className="aspect-[16/10] w-full object-cover"
-                      loading="lazy"
+                      alt={p.name}
+                      decoding="async"
+                      className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.04]"
                     />
-                  </span>
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--navy)]/25 via-transparent to-transparent"
+                    />
+                  </div>
+                </div>
+
+                {/* Editorial metadata */}
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-4 text-[0.8125rem] font-medium text-[var(--ink-mute)]">
+                    <span className="num">{pad(i + 1)}</span>
+                    <span>{p.category}</span>
+                  </div>
+
+                  <h3 className="font-display mt-3 text-[clamp(1.5rem,2.4vw,2.15rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent)]">
+                    {p.name}
+                  </h3>
+
+                  <p className="mt-2 text-[0.95rem] text-[var(--ink-soft)]">
+                    {p.role}
+                  </p>
+                </div>
+
+                {/* Full-width bottom action strip with D.A.D feathered ink-brush hover sweep */}
+                <div className="relative overflow-hidden border-t border-[var(--line)]">
+                  <span
+                    aria-hidden
+                    className="ink-wipe-layer bg-[var(--accent)]"
+                  />
+                  <div className="relative z-10 flex items-center justify-between px-5 py-4 text-[0.875rem] font-semibold text-[var(--ink)] transition-colors duration-300 group-hover:text-white sm:px-6">
+                    <span>Explore community</span>
+                    <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
                 </div>
               </Tag>
-            </li>
+            </FadeUp>
           );
         })}
-      </ul>
-
-      {/* Cursor-follow preview (desktop pointer only) */}
-      {!reduce && (
-        <motion.div
-          aria-hidden
-          style={{ x, y }}
-          className="pointer-events-none fixed left-0 top-0 z-30 hidden [@media(hover:hover)_and_(pointer:fine)]:md:block"
-        >
-          <motion.div
-            animate={{
-              scale: active === null ? 0 : 1,
-              opacity: active === null ? 0 : 1,
-            }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
-            className="relative -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.25rem] shadow-[0_30px_60px_-20px_rgba(6,16,42,0.55)]"
-            style={{ width: "clamp(16rem, 23vw, 22rem)", aspectRatio: "4 / 3" }}
-          >
-            {projects.map((p, i) => (
-              <motion.img
-                key={p.id}
-                src={p.imageUrl}
-                alt=""
-                initial={false}
-                animate={{
-                  opacity: active === i ? 1 : 0,
-                  scale: active === i ? 1 : 1.1,
-                }}
-                transition={{ duration: 0.45, ease: EASE_OUT }}
-                className="absolute inset-0 size-full object-cover"
-              />
-            ))}
-          </motion.div>
-        </motion.div>
-      )}
+      </div>
     </section>
   );
 }
 
 /* ================================================================== */
-/* Expertise (cobalt)                                                  */
+/* Expertise (Cobalt Editorial Sticky Layout inspired by D.A.D)        */
 /* ================================================================== */
 
 function Expertise({ skills }: { skills: PortfolioData["skills"] }) {
@@ -968,48 +1116,55 @@ function Expertise({ skills }: { skills: PortfolioData["skills"] }) {
       id="expertise"
       className={`relative overflow-hidden bg-[var(--accent)] py-[clamp(5rem,11vw,9rem)] text-white ${GUTTER}`}
     >
-      <div className="mb-12 md:mb-14">
-        <RevealWords
-          as="h2"
-          text="What I bring to every server"
-          className="display-tight max-w-[15ch] text-[clamp(2.5rem,5.5vw,5.25rem)]"
-        />
-      </div>
-      <ul className="border-t border-white/28">
-        {skills.map((s, i) => (
-          <li key={s.id} className="border-b border-white/20">
-            <FadeUp
-              className="grid items-start gap-4 py-8 md:grid-cols-12 md:gap-6 md:py-10"
-              delay={i * 0.05}
-            >
-              <span className="num label text-white/75 md:col-span-1 md:pt-2">
-                {pad(i + 1)}
-              </span>
-              <h3 className="font-display text-[clamp(1.65rem,3vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.035em] md:col-span-5">
-                {s.title}
-              </h3>
-              <div className="md:col-span-4 md:pt-1.5">
-                <p className="max-w-[54ch] text-[1.02rem] leading-relaxed text-white/85">
+      <div className="grid gap-12 md:grid-cols-12 md:gap-10">
+        {/* Sticky left editorial lead */}
+        <div className="md:col-span-5">
+          <div className="md:sticky md:top-28">
+            <RevealWords
+              as="h2"
+              text="What I bring to every server"
+              className="display-tight max-w-[12ch] text-[clamp(2.5rem,5vw,4.75rem)]"
+            />
+            <FadeUp delay={0.14}>
+              <p className="mt-6 max-w-[38ch] text-[1.02rem] leading-relaxed text-white/84">
+                Structured moderation systems, proactive security tooling, and
+                human community leadership built for high-velocity Web3 teams.
+              </p>
+            </FadeUp>
+          </div>
+        </div>
+
+        {/* Right stacked capability rows separated by crisp hairlines */}
+        <ul className="border-t border-white/28 md:col-span-7">
+          {skills.map((s, i) => (
+            <li key={s.id} className="border-b border-white/22">
+              <FadeUp className="py-8 md:py-10" delay={i * 0.06}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h3 className="font-display text-[clamp(1.6rem,2.6vw,2.4rem)] font-bold leading-[1.08] tracking-[-0.03em]">
+                    {s.title}
+                  </h3>
+                  <CountUp
+                    value={`${s.percentage}%`}
+                    className="display-tight num shrink-0 text-[clamp(1.65rem,2.5vw,2.35rem)] text-white/95"
+                  />
+                </div>
+                <p className="mt-3 max-w-[54ch] text-[1rem] leading-relaxed text-white/82">
                   {s.description}
                 </p>
-                <div className="mt-5 h-px w-full bg-white/22">
+                <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-white/20">
                   <motion.div
-                    className="h-px origin-left bg-white"
+                    className="h-full origin-left rounded-full bg-white"
                     initial={{ scaleX: 0 }}
                     whileInView={{ scaleX: s.percentage / 100 }}
                     viewport={{ once: true }}
-                    transition={{ duration: 1.4, ease: EASE_OUT, delay: 0.15 }}
+                    transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.12 }}
                   />
                 </div>
-              </div>
-              <CountUp
-                value={`${s.percentage}%`}
-                className="display-tight num text-[clamp(2.25rem,3.6vw,3.5rem)] md:col-span-2 md:justify-self-end"
-              />
-            </FadeUp>
-          </li>
-        ))}
-      </ul>
+              </FadeUp>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -1078,10 +1233,10 @@ function Experience({
 }
 
 /* ================================================================== */
-/* Reviews                                                             */
+/* Reviews (Continuous Autoplay — No 02/02, No Pause/Play Button)      */
 /* ================================================================== */
 
-const REVIEW_MS = 8000;
+const REVIEW_MS = 6500;
 
 function Reviews({
   heading,
@@ -1091,15 +1246,14 @@ function Reviews({
   testimonials: PortfolioData["testimonials"];
 }) {
   const [current, setCurrent] = useState(0);
-  const [paused, setPaused] = useState(false);
   const count = testimonials.length;
   const t = testimonials[current];
 
   useEffect(() => {
-    if (count < 2 || paused) return;
+    if (count < 2) return;
     const id = setTimeout(() => setCurrent((c) => (c + 1) % count), REVIEW_MS);
     return () => clearTimeout(id);
-  }, [current, count, paused]);
+  }, [current, count]);
 
   const go = (dir: number) => setCurrent((c) => (c + dir + count) % count);
 
@@ -1107,8 +1261,6 @@ function Reviews({
     <section
       id="reviews"
       className={`bg-[var(--paper)] py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
     >
       <div className="mb-12 flex flex-wrap items-end justify-between gap-6 md:mb-14">
         <RevealWords
@@ -1118,25 +1270,13 @@ function Reviews({
         />
         {count > 1 && (
           <div className="flex items-center gap-3">
-            <span className="num label mr-1 text-[var(--ink-soft)]">
-              {pad(current + 1)} / {pad(count)}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPaused((p) => !p)}
-              aria-label={paused ? "Resume review rotation" : "Pause review rotation"}
-              aria-pressed={paused}
-              className="inline-flex h-11 items-center rounded-full border border-[var(--ink)]/20 px-4 text-[0.875rem] font-semibold text-[var(--ink)] transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            >
-              {paused ? "Play" : "Pause"}
-            </button>
             {[-1, 1].map((dir) => (
               <button
                 key={dir}
                 type="button"
                 onClick={() => go(dir)}
                 aria-label={dir < 0 ? "Previous review" : "Next review"}
-                className="grid size-11 place-items-center rounded-full border border-[var(--ink)]/20 transition-colors duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                className="grid size-11 place-items-center rounded-full border border-[var(--ink)]/18 bg-white/70 transition-colors duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
               >
                 <ArrowIcon
                   className={`size-5 ${dir < 0 ? "-rotate-[135deg]" : "rotate-45"}`}
@@ -1208,12 +1348,12 @@ function Reviews({
                   <span className="relative block h-[3px] w-full overflow-hidden rounded-full bg-[var(--ink)]/12">
                     {i === current && (
                       <motion.span
-                        key={`${current}-${paused}`}
+                        key={current}
                         className="absolute inset-0 origin-left bg-[var(--accent)]"
-                        initial={{ scaleX: paused ? 1 : 0 }}
+                        initial={{ scaleX: 0 }}
                         animate={{ scaleX: 1 }}
                         transition={{
-                          duration: paused ? 0 : REVIEW_MS / 1000,
+                          duration: REVIEW_MS / 1000,
                           ease: "linear",
                         }}
                       />
@@ -1233,7 +1373,7 @@ function Reviews({
 }
 
 /* ================================================================== */
-/* Contact + footer                                                    */
+/* Contact + Twilight Midnight Footer (No Pulse Dot on Availability)   */
 /* ================================================================== */
 
 function Contact({ settings }: { settings: Settings }) {
@@ -1304,9 +1444,15 @@ function Contact({ settings }: { settings: Settings }) {
   return (
     <section
       id="contact"
-      className="relative overflow-hidden bg-[var(--accent)] text-white"
+      className="relative overflow-hidden bg-gradient-to-b from-[var(--accent)] via-[#0E36C4] to-[#06102A] text-white"
     >
-      <div className={`pt-[clamp(5rem,11vw,9rem)] ${GUTTER}`}>
+      {/* Subtle moonlit horizon reflection wash (D.A.D-inspired footer mood) */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_55%_at_50%_100%,rgba(91,135,255,0.28)_0%,rgba(6,16,42,0)_76%)]"
+      />
+
+      <div className={`relative z-10 pt-[clamp(5rem,11vw,9rem)] ${GUTTER}`}>
         <RevealWords
           as="h2"
           text={settings.contactHeading}
@@ -1320,9 +1466,8 @@ function Contact({ settings }: { settings: Settings }) {
                 {settings.contactPrompt}
               </p>
               {settings.availabilityText && (
-                <p className="mt-5 inline-flex items-center gap-2.5 text-[0.9375rem] font-medium text-white/85">
-                  <span className="dot-ping relative size-2 shrink-0 rounded-full bg-[#5BE49B] text-[#5BE49B]" />
-                  <span>{settings.availabilityText}</span>
+                <p className="mt-5 text-[0.95rem] font-medium text-white/80">
+                  {settings.availabilityText}
                 </p>
               )}
             </FadeUp>
@@ -1365,7 +1510,7 @@ function Contact({ settings }: { settings: Settings }) {
           {settings.showContactForm && (
             <FadeUp className="md:col-span-6 md:col-start-7" delay={0.1}>
               {sent ? (
-                <div className="flex min-h-[22rem] flex-col items-start justify-center gap-5 rounded-[1.5rem] bg-white/12 p-8 ring-1 ring-white/24">
+                <div className="flex min-h-[22rem] flex-col items-start justify-center gap-5 rounded-[1.5rem] bg-white/10 p-8 ring-1 ring-white/22 backdrop-blur-md">
                   <span className="font-display text-[2.25rem] font-bold leading-none tracking-[-0.03em]">
                     Brief received
                   </span>
@@ -1438,9 +1583,9 @@ function Contact({ settings }: { settings: Settings }) {
                     />
                   </label>
                   <div className="mt-4">
-                    <PillButton type="submit" disabled={sending}>
+                    <TicketButton type="submit" disabled={sending}>
                       {sending ? "Sending brief…" : "Send brief"}
-                    </PillButton>
+                    </TicketButton>
                   </div>
                 </form>
               )}
@@ -1450,9 +1595,9 @@ function Contact({ settings }: { settings: Settings }) {
       </div>
 
       {/* Footer */}
-      <footer ref={footerRef} className="mt-[clamp(5rem,10vw,8.5rem)]">
+      <footer ref={footerRef} className="relative z-10 mt-[clamp(5rem,10vw,8.5rem)]">
         <div
-          className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/25 py-5 text-[0.92rem] text-white/80 ${GUTTER}`}
+          className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/20 py-5 text-[0.92rem] text-white/80 ${GUTTER}`}
         >
           <div className="flex items-center gap-4">
             <BrandWordmark label={settings.signatureText} inverted />

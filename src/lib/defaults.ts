@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: Omit<SiteSettings, "id" | "updatedAt"> = {
   heroIntro:
     "Strategic Web3 moderation that drives real retention, not just quiet chats. I build safe, active, high-trust communities across Solana and onchain ecosystems since 2022.",
   heroCtaLabel: "Book a chat with Ayo",
-  portraitUrl: "/images/ayo-portrait.jpg",
+  portraitUrl: "/videos/ayo-hero-reveal.mp4",
   aboutHeading: "About Ayo",
   aboutPullQuote:
     "My focus is turning noisy Web3 channels into trusted, resilient communities where builders and holders actually stay.",
