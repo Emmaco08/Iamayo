@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -25,7 +24,13 @@ import { toast } from "sonner";
 import type { PortfolioData, ProjectItem } from "@/lib/types";
 import { isVideoMediaUrl } from "@/lib/image-upload";
 import { BrandWordmark, MenuTriggerButton } from "@/components/SignatureLogo";
-import { IntroPreloader } from "@/components/IntroPreloader";
+import {
+  EclipseIntroChrome,
+  EclipseSunriseBackdrop,
+  isAtLeastPhase,
+  useEclipseIntro,
+  type EclipsePhase,
+} from "@/components/IntroPreloader";
 import {
   AmbientGradientStage,
   ArrowIcon,
@@ -118,11 +123,6 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
   const metrics = data.metrics.filter((m) => m.visible);
   const testimonials = data.testimonials.filter((t) => t.visible);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [introDone, setIntroDone] = useState(false);
-
-  const handleIntroFinish = useCallback(() => {
-    setIntroDone(true);
-  }, []);
 
   const navItems = useMemo(() => {
     const items: { label: string; href: string }[] = [];
@@ -156,7 +156,6 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
     <MotionConfig reducedMotion="user">
       <SmoothScroll />
       <ScrollProgressBar />
-      <IntroPreloader onFinish={handleIntroFinish} />
 
       <div style={style} className="relative bg-white text-[var(--ink)]">
         <a
@@ -170,7 +169,6 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
           settings={settings}
           navItems={navItems}
           menuOpen={menuOpen}
-          introDone={introDone}
           onMenu={() => setMenuOpen(true)}
         />
 
@@ -324,17 +322,19 @@ function TicketButton({
 }
 
 /* ================================================================== */
-/* Hero Portrait Video / Image with Head-Down -> Gradual Head-Raise    */
+/* Hero Portrait Video / Image with Eclipse Head-Down -> Head-Raise    */
 /* ================================================================== */
 
 function HeroPortraitMedia({
   src,
   alt,
-  introDone,
+  playVideo,
+  skipped,
 }: {
   src: string;
   alt: string;
-  introDone: boolean;
+  playVideo: boolean;
+  skipped: boolean;
 }) {
   const reduce = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -346,11 +346,17 @@ function HeroPortraitMedia({
     src === "/videos/ayo-hero-reveal.webm";
 
   useEffect(() => {
-    if (!isVideo || !introDone || reduce) return;
+    if (!isVideo || !playVideo || reduce) return;
     const vid = videoRef.current;
     if (!vid) return;
 
     const startPlayback = () => {
+      if (skipped && Number.isFinite(vid.duration) && vid.duration > 0) {
+        vid.currentTime = Math.max(0, vid.duration - 0.05);
+        vid.pause();
+        setHasPlayed(true);
+        return;
+      }
       vid.currentTime = 0;
       const promise = vid.play();
       if (promise) {
@@ -368,7 +374,7 @@ function HeroPortraitMedia({
       vid.addEventListener("canplay", startPlayback, { once: true });
       return () => vid.removeEventListener("canplay", startPlayback);
     }
-  }, [isVideo, introDone, reduce, src]);
+  }, [isVideo, playVideo, skipped, reduce, src]);
 
   const handleReplay = () => {
     const vid = videoRef.current;
@@ -409,7 +415,7 @@ function HeroPortraitMedia({
     <motion.img
       src={fallbackSrc}
       alt={alt}
-      initial={reduce ? false : { scale: 1.16 }}
+      initial={reduce ? false : { scale: 1.12 }}
       animate={{ scale: 1 }}
       transition={{ duration: 1.25, ease: EASE_OUT, delay: 0.12 }}
       className="absolute inset-0 size-full object-cover"
@@ -418,34 +424,76 @@ function HeroPortraitMedia({
 }
 
 /* ================================================================== */
-/* Hero (Multi-Plane Parallax + Glass Navbar + Monumental AYO Stage)   */
+/* Hero (Concept 3: Chrome Portrait Eclipse Single-Take Awakening)     */
 /* ================================================================== */
 
 function WordmarkLetter({
   char,
   factor,
   progress,
-  delay,
   spread,
-  introDone,
+  phase,
 }: {
   char: string;
   factor: number;
   progress: MotionValue<number>;
-  delay: number;
   spread: number;
-  introDone: boolean;
+  phase: EclipsePhase;
 }) {
-  const x = useTransform(progress, [0, 1], ["0%", `${factor * spread}%`]);
+  const reduce = useReducedMotion();
+  const scrollX = useTransform(progress, [0, 1], ["0%", `${factor * spread}%`]);
+
+  const isAwaken = isAtLeastPhase(phase, "awaken");
+  const isFill = isAtLeastPhase(phase, "fill");
+  const isSettled = phase === "settled";
+
+  // Flanking letters glide inward from left (-22%) & right (+22%) during awaken
+  const startOffsetX = factor < -0.1 ? "-24%" : factor > 0.1 ? "24%" : "0%";
+
   return (
-    <motion.span style={{ x }} className="inline-block">
+    <motion.span style={{ x: scrollX }} className="inline-block">
       <motion.span
-        className="inline-block will-change-transform"
-        initial={{ y: "105%" }}
-        animate={introDone ? { y: "0%" } : { y: "105%" }}
-        transition={{ duration: 0.95, ease: EASE_IN_OUT, delay }}
+        className="relative inline-block will-change-transform"
+        initial={reduce ? false : { x: startOffsetX, opacity: 0 }}
+        animate={
+          isAwaken || reduce
+            ? { x: "0%", opacity: 1 }
+            : { x: startOffsetX, opacity: 0 }
+        }
+        transition={{ duration: 0.72, ease: EASE_OUT }}
       >
-        {char}
+        {/* Solid stark-white fill layer rising smoothly bottom-to-top */}
+        <motion.span
+          className="inline-block text-white will-change-[clip-path]"
+          initial={reduce ? false : { clipPath: "inset(100% 0% 0% 0%)" }}
+          animate={
+            isFill || reduce
+              ? { clipPath: "inset(0% 0% 0% 0%)" }
+              : { clipPath: "inset(100% 0% 0% 0%)" }
+          }
+          transition={{ duration: 0.72, ease: [0.65, 0, 0.35, 1] }}
+        >
+          {char}
+        </motion.span>
+
+        {/* Glowing sapphire-white wireframe outline visible while awakening & filling */}
+        {!isSettled && !reduce && (
+          <motion.span
+            aria-hidden
+            className="wordmark-wireframe pointer-events-none absolute inset-0 select-none"
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: isAtLeastPhase(phase, "sunrise")
+                ? 0
+                : isAwaken
+                  ? 0.92
+                  : 0,
+            }}
+            transition={{ duration: 0.45, ease: EASE_OUT }}
+          >
+            {char}
+          </motion.span>
+        )}
       </motion.span>
     </motion.span>
   );
@@ -455,15 +503,13 @@ function Wordmark({
   text,
   progress,
   spread = 0,
-  delay = 0.06,
-  introDone = true,
+  phase,
   className = "",
 }: {
   text: string;
   progress: MotionValue<number>;
   spread?: number;
-  delay?: number;
-  introDone?: boolean;
+  phase: EclipsePhase;
   className?: string;
 }) {
   const { containerRef, textRef, ready } = useFitText<
@@ -475,7 +521,7 @@ function Wordmark({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden ${className}`}
+      className={`relative w-full overflow-visible ${className}`}
       aria-hidden
     >
       <span
@@ -489,9 +535,8 @@ function Wordmark({
             char={char}
             factor={(i - (letters.length - 1) / 2) / mid}
             progress={progress}
-            delay={delay + i * 0.07}
             spread={spread}
-            introDone={introDone}
+            phase={phase}
           />
         ))}
       </span>
@@ -503,17 +548,16 @@ function Hero({
   settings,
   navItems,
   menuOpen,
-  introDone,
   onMenu,
 }: {
   settings: Settings;
   navItems: { label: string; href: string }[];
   menuOpen: boolean;
-  introDone: boolean;
   onMenu: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const { phase, skipped, skip } = useEclipseIntro();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -522,7 +566,7 @@ function Hero({
   const portraitScrollY = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
   const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 1.07]);
 
-  // Multi-plane pointer parallax (D.A.D-inspired depth planes)
+  // Multi-plane pointer parallax
   const px = useMotionValue(0);
   const py = useMotionValue(0);
   const spx = useSpring(px, { stiffness: 110, damping: 24, mass: 0.6 });
@@ -535,6 +579,9 @@ function Hero({
   const planeFrontY = useTransform(spy, [-1, 1], [12, -12]);
 
   const wordmark = toWordmark(settings.displayName);
+  const isAwaken = isAtLeastPhase(phase, "awaken");
+  const isSunrise = isAtLeastPhase(phase, "sunrise");
+  const isSettled = phase === "settled";
 
   function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
     if (reduce || e.pointerType !== "mouse" || !ref.current) return;
@@ -557,22 +604,30 @@ function Hero({
       data-hero-section
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden bg-[var(--accent)] text-white"
+      className={`relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden text-white ${
+        isSettled ? "bg-[var(--accent)]" : "bg-[#040A1E]"
+      }`}
     >
-      {/* Plane 1: Living Animated Atmospheric Cobalt Studio Gradient */}
+      {/* Concept 3 Single-Take Midnight Void -> Radial Cobalt Sunrise Wave */}
+      <EclipseSunriseBackdrop phase={phase} />
+
+      {/* Plane 1: Living Animated Atmospheric Cobalt Studio Gradient (fades in with sunrise) */}
       <motion.div
         aria-hidden
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: isSunrise || reduce ? 1 : 0 }}
+        transition={{ duration: 0.85, delay: isSunrise ? 0.25 : 0, ease: EASE_OUT }}
         style={reduce ? undefined : { x: planeBackX, y: planeBackY }}
-        className="pointer-events-none absolute -inset-4"
+        className="pointer-events-none absolute -inset-4 z-[1]"
       >
         <AmbientGradientStage variant="hero" />
       </motion.div>
 
       {/* Liquid Glassmorphism Top Navigation */}
       <motion.header
-        initial={reduce ? false : { opacity: 0, y: -12 }}
-        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -12 }}
-        transition={{ duration: 0.65, ease: EASE_OUT, delay: 0.04 }}
+        initial={reduce ? false : { opacity: 0, y: -14 }}
+        animate={isSunrise || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -14 }}
+        transition={{ duration: 0.68, delay: isSunrise && !skipped ? 0.28 : 0, ease: EASE_OUT }}
         className="relative z-20 px-3 pt-3 md:px-8 md:pt-5 lg:px-12"
       >
         <div className="glass-nav-hero mx-auto flex h-[3.85rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
@@ -617,16 +672,16 @@ function Hero({
 
         <motion.p
           initial={reduce ? false : { opacity: 0, y: 10 }}
-          animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-          transition={{ duration: 0.65, ease: EASE_OUT, delay: 0.12 }}
-          className="mx-auto text-center text-[0.875rem] font-medium text-white/82 md:text-[0.9375rem]"
+          animate={isSunrise || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+          transition={{ duration: 0.65, delay: isSunrise && !skipped ? 0.32 : 0, ease: EASE_OUT }}
+          className="mx-auto text-center text-[0.875rem] font-medium text-white/84 md:text-[0.9375rem]"
         >
           {settings.roleTitle}
           {settings.sinceYear ? ` · Since ${settings.sinceYear}` : ""}
         </motion.p>
 
         <div className="relative mx-auto mt-5 w-full max-w-[66rem] pb-2 pt-[clamp(4.75rem,20vw,6.25rem)] md:mt-4 md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
-          {/* Plane 2: Monumental Wordmark */}
+          {/* Plane 2: Wireframe -> Solid Rising Monumental Wordmark */}
           <motion.div
             style={reduce ? undefined : { x: planeMidX, y: planeMidY }}
           >
@@ -634,11 +689,11 @@ function Hero({
               text={wordmark}
               progress={scrollYProgress}
               spread={reduce ? 0 : 10}
-              introDone={introDone || Boolean(reduce)}
+              phase={phase}
             />
           </motion.div>
 
-          {/* Plane 3: Foreground 3D Portrait Video */}
+          {/* Plane 3: Expanding Vertical Light Slit -> 60fps Head-Raise 3D Portrait */}
           <motion.div
             style={
               reduce
@@ -653,23 +708,46 @@ function Hero({
           >
             <motion.div
               style={reduce ? undefined : { y: planeFrontY }}
-              initial={reduce ? false : { y: "16%", opacity: 0, scale: 0.92 }}
-              animate={
-                introDone || reduce
-                  ? { y: "0%", opacity: 1, scale: 1 }
-                  : { y: "16%", opacity: 0, scale: 0.92 }
+              initial={
+                reduce
+                  ? false
+                  : {
+                      clipPath: "inset(0% 48.5% 0% 48.5% round 999px)",
+                      scale: 0.94,
+                    }
               }
-              transition={{ duration: 0.85, ease: EASE_OUT, delay: 0.1 }}
-              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_38px_82px_-20px_rgba(6,16,42,0.78)] ring-[5px] ring-[var(--accent)]"
+              animate={{
+                clipPath: "inset(0% 0% 0% 0% round 999px)",
+                scale: 1,
+              }}
+              transition={{ duration: 0.78, ease: EASE_OUT }}
+              className={`relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] transition-[box-shadow] duration-700 ${
+                isSunrise
+                  ? "shadow-[0_38px_82px_-20px_rgba(6,16,42,0.78)] ring-[5px] ring-[var(--accent)]"
+                  : "shadow-[0_0_48px_rgba(76,140,255,0.75)] ring-[4px] ring-[#6AA2FF]"
+              }`}
             >
               <HeroPortraitMedia
                 src={settings.portraitUrl}
                 alt={`Portrait of ${settings.displayName}`}
-                introDone={introDone}
+                playVideo={isAwaken || skipped}
+                skipped={skipped}
               />
+
+              {/* Eclipse dramatic silhouette shadow lifting off Ayo's face as he raises his head */}
+              {!isSettled && !reduce && (
+                <motion.span
+                  aria-hidden
+                  initial={{ opacity: 0.58 }}
+                  animate={{ opacity: isSunrise ? 0 : isAwaken ? 0.14 : 0.58 }}
+                  transition={{ duration: 0.95, ease: EASE_OUT }}
+                  className="pointer-events-none absolute inset-0 rounded-[999px] bg-[#040A1E]"
+                />
+              )}
+
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/22"
+                className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/24"
               />
             </motion.div>
           </motion.div>
@@ -678,9 +756,9 @@ function Hero({
 
       {/* Centered Intro Copy + Split-Ticket CTA */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 14 }}
-        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-        transition={{ duration: 0.75, ease: EASE_OUT, delay: 0.3 }}
+        initial={reduce ? false : { opacity: 0, y: 16 }}
+        animate={isSunrise || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+        transition={{ duration: 0.72, delay: isSunrise && !skipped ? 0.36 : 0, ease: EASE_OUT }}
         className={`relative z-20 mx-auto flex flex-col items-center pb-9 pt-6 text-center md:pb-11 md:pt-5 ${GUTTER}`}
       >
         <p className="max-w-[44ch] text-[0.98rem] leading-relaxed text-white/90 md:text-[1.0625rem]">
@@ -695,6 +773,9 @@ function Hero({
           </TicketButton>
         </div>
       </motion.div>
+
+      {/* Eclipse awakening caption & discreet Skip pill */}
+      <EclipseIntroChrome phase={phase} onSkip={skip} />
     </section>
   );
 }
