@@ -331,10 +331,73 @@ textarea {
   background-size: 100% 1.5px;
 }
 
+/* Hero Lab ambient Web3 telemetry glyphs (100% GPU transform + opacity) */
+@keyframes lab-glyph-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.72) rotate(0deg);
+  }
+  16% {
+    opacity: var(--g-op, 0.34);
+  }
+  82% {
+    opacity: var(--g-op, 0.34);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--gx, 40px), var(--gy, -28px), 0) scale(1.08)
+      rotate(var(--gr, 3deg));
+  }
+}
+
+.lab-glyph {
+  animation: lab-glyph-drift var(--gd, 14s) linear infinite;
+  animation-delay: var(--gdelay, 0s);
+  will-change: transform, opacity;
+}
+
+.lab-glyph-mask {
+  -webkit-mask-image: radial-gradient(
+    ellipse min(25vw, 44svh) 34svh at 50% 60%,
+    transparent 56%,
+    rgba(0, 0, 0, 0.35) 78%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse min(25vw, 44svh) 34svh at 50% 60%,
+    transparent 56%,
+    rgba(0, 0, 0, 0.35) 78%,
+    #000 100%
+  );
+}
+
+@media (max-width: 767px) {
+  .lab-glyph-mask {
+    -webkit-mask-image: radial-gradient(
+      ellipse 48vw 28svh at 50% 62%,
+      transparent 58%,
+      rgba(0, 0, 0, 0.32) 80%,
+      #000 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 48vw 28svh at 50% 62%,
+      transparent 58%,
+      rgba(0, 0, 0, 0.32) 80%,
+      #000 100%
+    );
+  }
+}
+
+.lab-beanie-tip {
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb-a,
   .ambient-orb-b,
-  .ambient-orb-c {
+  .ambient-orb-c,
+  .lab-glyph {
     animation: none;
   }
 }

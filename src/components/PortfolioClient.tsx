@@ -26,7 +26,6 @@ import { isVideoMediaUrl } from "@/lib/image-upload";
 import { BrandWordmark, MenuTriggerButton } from "@/components/SignatureLogo";
 import {
   ECLIPSE_TIMING,
-  EclipseIntroChrome,
   EclipseSunriseBackdrop,
   useEclipseIntro,
 } from "@/components/IntroPreloader";
@@ -328,12 +327,10 @@ function HeroPortraitMedia({
   src,
   alt,
   armed,
-  skipped,
 }: {
   src: string;
   alt: string;
   armed: boolean;
-  skipped: boolean;
 }) {
   const reduce = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -348,22 +345,6 @@ function HeroPortraitMedia({
     if (!isVideo || !armed || reduce) return;
     const vid = videoRef.current;
     if (!vid) return;
-
-    if (skipped) {
-      const jumpToEnd = () => {
-        if (Number.isFinite(vid.duration) && vid.duration > 0) {
-          vid.currentTime = Math.max(0, vid.duration - 0.05);
-          vid.pause();
-        }
-        setHasPlayed(true);
-      };
-      if (vid.readyState >= 1) jumpToEnd();
-      else {
-        vid.addEventListener("loadedmetadata", jumpToEnd, { once: true });
-        return () => vid.removeEventListener("loadedmetadata", jumpToEnd);
-      }
-      return;
-    }
 
     let playListener: (() => void) | null = null;
     const timerId = window.setTimeout(() => {
@@ -391,7 +372,7 @@ function HeroPortraitMedia({
       window.clearTimeout(timerId);
       if (playListener) vid.removeEventListener("canplay", playListener);
     };
-  }, [isVideo, armed, skipped, reduce, src]);
+  }, [isVideo, armed, reduce, src]);
 
   const handleReplay = () => {
     const vid = videoRef.current;
@@ -451,7 +432,6 @@ function WordmarkLetter({
   spread,
   armed,
   settled,
-  skipped,
 }: {
   char: string;
   factor: number;
@@ -459,12 +439,11 @@ function WordmarkLetter({
   spread: number;
   armed: boolean;
   settled: boolean;
-  skipped: boolean;
 }) {
   const reduce = useReducedMotion();
   const scrollX = useTransform(progress, [0, 1], ["0%", `${factor * spread}%`]);
 
-  const instant = Boolean(reduce) || skipped;
+  const instant = Boolean(reduce);
   const startOffsetX = factor < -0.1 ? "-22%" : factor > 0.1 ? "22%" : "0%";
 
   return (
@@ -548,7 +527,6 @@ function Wordmark({
   spread = 0,
   armed,
   settled,
-  skipped,
   className = "",
 }: {
   text: string;
@@ -556,7 +534,6 @@ function Wordmark({
   spread?: number;
   armed: boolean;
   settled: boolean;
-  skipped: boolean;
   className?: string;
 }) {
   const { containerRef, textRef, ready } = useFitText<
@@ -585,7 +562,6 @@ function Wordmark({
             spread={spread}
             armed={armed}
             settled={settled}
-            skipped={skipped}
           />
         ))}
       </span>
@@ -606,7 +582,7 @@ function Hero({
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const { armed, settled, skipped, skip } = useEclipseIntro();
+  const { armed, settled } = useEclipseIntro();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -628,7 +604,7 @@ function Hero({
   const planeFrontY = useTransform(spy, [-1, 1], [12, -12]);
 
   const wordmark = toWordmark(settings.displayName);
-  const instant = Boolean(reduce) || skipped;
+  const instant = Boolean(reduce);
 
   function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
     if (reduce || e.pointerType !== "mouse" || !ref.current) return;
@@ -763,7 +739,6 @@ function Hero({
               spread={reduce ? 0 : 10}
               armed={armed}
               settled={settled}
-              skipped={skipped}
             />
           </motion.div>
 
@@ -799,7 +774,6 @@ function Hero({
                 src={settings.portraitUrl}
                 alt={`Portrait of ${settings.displayName}`}
                 armed={armed}
-                skipped={skipped}
               />
 
               {/* Eclipse dramatic silhouette shadow lifting off Ayo's face (pure opacity) */}
@@ -899,9 +873,6 @@ function Hero({
           </TicketButton>
         </div>
       </motion.div>
-
-      {/* Eclipse awakening caption & discreet Skip pill */}
-      <EclipseIntroChrome armed={armed} settled={settled} onSkip={skip} />
     </section>
   );
 }

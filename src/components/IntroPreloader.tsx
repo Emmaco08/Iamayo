@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 const EASE_SUNRISE = [0.68, 0, 0.24, 1] as const;
@@ -11,7 +11,7 @@ const EASE_SUNRISE = [0.68, 0, 0.24, 1] as const;
  * ZERO mid-animation React re-renders:
  *   - Runs ONLY GPU compositor transforms & opacity (0 blur filters, 0 clip-paths, 0 giant textures!)
  *   - Waits 2 rAFs after hydration so cold mobile page load never stutters on frame 1
- *   - Fires ONLY ONE state transition (`settled: true`) after all animations finish at 2.65s (or instantly on Skip)
+ *   - Fires ONLY ONE state transition (`settled: true`) after all animations finish at 2.62s
  */
 export const ECLIPSE_TIMING = {
   slitDelay: 0.08,
@@ -31,7 +31,6 @@ export function useEclipseIntro() {
   const reduce = useReducedMotion();
   const [armed, setArmed] = useState(false);
   const [settled, setSettled] = useState(false);
-  const [skipped, setSkipped] = useState(false);
   const settleTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -69,24 +68,9 @@ export function useEclipseIntro() {
     };
   }, [reduce]);
 
-  const skip = useCallback(() => {
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    if (settleTimerRef.current !== null) {
-      window.clearTimeout(settleTimerRef.current);
-      settleTimerRef.current = null;
-    }
-    setArmed(true);
-    setSkipped(true);
-    setSettled(true);
-    document.documentElement.style.overflow = "";
-    document.body.style.overflow = "";
-  }, []);
-
   return {
     armed: reduce ? true : armed,
     settled: reduce ? true : settled,
-    skipped,
-    skip,
   };
 }
 
@@ -157,60 +141,5 @@ export function EclipseSunriseBackdrop({
         className="absolute left-1/2 top-[48%] h-[160px] w-[160px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,transparent_62%,rgba(140,192,255,0.92)_68%,rgba(195,224,255,0.95)_70%,rgba(20,70,240,0)_74%)] will-change-transform"
       />
     </div>
-  );
-}
-
-/**
- * Minimal eclipse awakening caption & discreet Skip button.
- */
-export function EclipseIntroChrome({
-  armed,
-  settled,
-  onSkip,
-}: {
-  armed: boolean;
-  settled: boolean;
-  onSkip: () => void;
-}) {
-  return (
-    <AnimatePresence>
-      {!settled && (
-        <>
-          <motion.p
-            key="eclipse-caption"
-            initial={{ opacity: 0, y: 10 }}
-            animate={
-              armed
-                ? { opacity: [0, 1, 1, 0], y: [10, 0, 0, -6] }
-                : { opacity: 0, y: 10 }
-            }
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: ECLIPSE_TIMING.sunriseDelay + 0.22,
-              times: [0, 0.18, 0.84, 1],
-              ease: EASE_OUT,
-            }}
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-24 z-30 px-6 text-center text-[0.72rem] font-semibold tracking-[0.16em] text-[#B8D2FF]/82 uppercase sm:bottom-12 sm:text-[0.75rem]"
-          >
-            iamÅyo · Awakening Onchain Communities
-          </motion.p>
-
-          <motion.button
-            key="eclipse-skip"
-            type="button"
-            onClick={onSkip}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/22 bg-[#040A1E]/85 px-4 py-1.5 text-[0.8125rem] font-semibold text-white/88 transition-colors hover:border-[#7AA8FF] hover:text-white"
-          >
-            <span>Skip</span>
-            <span aria-hidden>→</span>
-          </motion.button>
-        </>
-      )}
-    </AnimatePresence>
   );
 }
