@@ -34,8 +34,10 @@ import {
   EASE_OUT,
   FadeUp,
   Magnetic,
+  ParallaxMedia,
   RevealWords,
   ScrollHighlight,
+  ScrollProgressBar,
   SmoothScroll,
   StarGlyph,
   TelegramIcon,
@@ -118,6 +120,7 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
   return (
     <MotionConfig reducedMotion="user">
       <SmoothScroll />
+      <ScrollProgressBar />
       <IntroPreloader onFinish={handleIntroFinish} />
 
       <div style={style} className="relative bg-white text-[var(--ink)]">
@@ -198,6 +201,7 @@ function TicketButton({
   variant = "white",
   type = "button",
   disabled,
+  fullWidth = false,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
@@ -205,6 +209,7 @@ function TicketButton({
   variant?: "white" | "accent" | "navy";
   type?: "button" | "submit";
   disabled?: boolean;
+  fullWidth?: boolean;
 }) {
   const palette = {
     white: {
@@ -227,16 +232,39 @@ function TicketButton({
   const inner = (
     <>
       <span aria-hidden className={`ink-wipe-layer ${palette.wipe}`} />
-      <span className="relative z-10 px-6 py-3.5">{children}</span>
+      <span
+        className={`relative z-10 px-6 py-3.5 ${fullWidth ? "flex-1 text-left" : ""}`}
+      >
+        {children}
+      </span>
       <span
         className={`relative z-10 grid size-12 shrink-0 place-items-center border-l border-dashed transition-colors duration-300 ${palette.divider}`}
       >
-        <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </span>
     </>
   );
 
-  const cls = `group relative inline-flex min-h-12 items-center overflow-hidden rounded-full text-[0.9375rem] font-semibold tracking-[-0.01em] transition-[color,box-shadow,transform] duration-300 ease-[cubic-bezier(.22,1,.36,1)] active:scale-[0.98] ${palette.base} disabled:opacity-60`;
+  const cls = `group relative inline-flex min-h-12 items-center overflow-hidden rounded-full text-[0.9375rem] font-semibold tracking-[-0.01em] transition-[color,box-shadow,transform] duration-300 ease-[cubic-bezier(.16,1,.3,1)] active:scale-[0.98] ${
+    fullWidth ? "w-full justify-between" : ""
+  } ${palette.base} disabled:opacity-60`;
+
+  if (fullWidth) {
+    return href ? (
+      <a href={href} target="_blank" rel="noreferrer" className={cls}>
+        {inner}
+      </a>
+    ) : (
+      <button
+        type={type}
+        onClick={onClick}
+        className={cls}
+        disabled={disabled}
+      >
+        {inner}
+      </button>
+    );
+  }
 
   return (
     <Magnetic strength={0.2}>
@@ -292,7 +320,7 @@ function HeroPortraitMedia({
         promise
           .then(() => setHasPlayed(true))
           .catch(() => {
-            // Autoplay fallback: if blocked, keep poster/last frame clean
+            // Autoplay fallback
           });
       }
     };
@@ -337,7 +365,6 @@ function HeroPortraitMedia({
     );
   }
 
-  // Fallback for reduced motion or custom static image / GIF uploads
   const fallbackSrc =
     isVideo && isDefaultReveal ? "/images/ayo-portrait.jpg" : src;
 
@@ -347,7 +374,7 @@ function HeroPortraitMedia({
       alt={alt}
       initial={reduce ? false : { scale: 1.16 }}
       animate={{ scale: 1 }}
-      transition={{ duration: 1.3, ease: EASE_OUT, delay: 0.15 }}
+      transition={{ duration: 1.25, ease: EASE_OUT, delay: 0.12 }}
       className="absolute inset-0 size-full object-cover"
     />
   );
@@ -379,7 +406,7 @@ function WordmarkLetter({
         className="inline-block will-change-transform"
         initial={{ y: "105%" }}
         animate={introDone ? { y: "0%" } : { y: "105%" }}
-        transition={{ duration: 1.05, ease: EASE_IN_OUT, delay }}
+        transition={{ duration: 0.95, ease: EASE_IN_OUT, delay }}
       >
         {char}
       </motion.span>
@@ -391,7 +418,7 @@ function Wordmark({
   text,
   progress,
   spread = 0,
-  delay = 0.08,
+  delay = 0.06,
   introDone = true,
   className = "",
 }: {
@@ -425,7 +452,7 @@ function Wordmark({
             char={char}
             factor={(i - (letters.length - 1) / 2) / mid}
             progress={progress}
-            delay={delay + i * 0.075}
+            delay={delay + i * 0.07}
             spread={spread}
             introDone={introDone}
           />
@@ -455,7 +482,6 @@ function Hero({
     offset: ["start start", "end start"],
   });
 
-  // Scroll-linked transforms
   const portraitScrollY = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
   const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 1.07]);
 
@@ -496,7 +522,7 @@ function Hero({
       onPointerLeave={handlePointerLeave}
       className="relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden bg-[var(--accent)] text-white"
     >
-      {/* Plane 1: Atmospheric Studio Radial Halo & Subtle Drafting Crosshairs */}
+      {/* Plane 1: Atmospheric Studio Radial Halo */}
       <motion.div
         aria-hidden
         style={reduce ? undefined : { x: planeBackX, y: planeBackY }}
@@ -506,11 +532,11 @@ function Hero({
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#06102A]/28 to-transparent" />
       </motion.div>
 
-      {/* Liquid Glassmorphism Top Navigation (Elevated on Mobile & Desktop) */}
+      {/* Liquid Glassmorphism Top Navigation */}
       <motion.header
-        initial={reduce ? false : { opacity: 0, y: -14 }}
-        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -14 }}
-        transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.04 }}
+        initial={reduce ? false : { opacity: 0, y: -12 }}
+        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -12 }}
+        transition={{ duration: 0.65, ease: EASE_OUT, delay: 0.04 }}
         className="relative z-20 px-3 pt-3 md:px-8 md:pt-5 lg:px-12"
       >
         <div className="glass-nav-hero mx-auto flex h-[3.85rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
@@ -547,7 +573,7 @@ function Hero({
         </div>
       </motion.header>
 
-      {/* Centerpiece Stage: Quiet Role Line + Multi-Plane AYO + Head-Raise 3D Portrait Video */}
+      {/* Centerpiece Stage */}
       <div className={`relative z-10 my-auto pt-5 md:pt-2 ${GUTTER}`}>
         <h1 className="sr-only">
           {settings.displayName} — {settings.roleTitle}
@@ -556,7 +582,7 @@ function Hero({
         <motion.p
           initial={reduce ? false : { opacity: 0, y: 10 }}
           animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-          transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.14 }}
+          transition={{ duration: 0.65, ease: EASE_OUT, delay: 0.12 }}
           className="mx-auto text-center text-[0.875rem] font-medium text-white/82 md:text-[0.9375rem]"
         >
           {settings.roleTitle}
@@ -564,7 +590,7 @@ function Hero({
         </motion.p>
 
         <div className="relative mx-auto mt-5 w-full max-w-[66rem] pb-2 pt-[clamp(4.75rem,20vw,6.25rem)] md:mt-4 md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
-          {/* Plane 2: Monumental Edge-to-Edge Wordmark */}
+          {/* Plane 2: Monumental Wordmark */}
           <motion.div
             style={reduce ? undefined : { x: planeMidX, y: planeMidY }}
           >
@@ -576,7 +602,7 @@ function Hero({
             />
           </motion.div>
 
-          {/* Plane 3: Foreground 3D Portrait Video (Head Bowed -> Raises Up Smoothly) */}
+          {/* Plane 3: Foreground 3D Portrait Video */}
           <motion.div
             style={
               reduce
@@ -591,13 +617,13 @@ function Hero({
           >
             <motion.div
               style={reduce ? undefined : { y: planeFrontY }}
-              initial={reduce ? false : { y: "18%", opacity: 0, scale: 0.92 }}
+              initial={reduce ? false : { y: "16%", opacity: 0, scale: 0.92 }}
               animate={
                 introDone || reduce
                   ? { y: "0%", opacity: 1, scale: 1 }
-                  : { y: "18%", opacity: 0, scale: 0.92 }
+                  : { y: "16%", opacity: 0, scale: 0.92 }
               }
-              transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.12 }}
+              transition={{ duration: 0.85, ease: EASE_OUT, delay: 0.1 }}
               className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_38px_82px_-20px_rgba(6,16,42,0.78)] ring-[5px] ring-[var(--accent)]"
             >
               <HeroPortraitMedia
@@ -614,11 +640,11 @@ function Hero({
         </div>
       </div>
 
-      {/* Centered Intro Copy + Split-Ticket Ink-Wipe CTA */}
+      {/* Centered Intro Copy + Split-Ticket CTA */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 16 }}
-        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-        transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.35 }}
+        initial={reduce ? false : { opacity: 0, y: 14 }}
+        animate={introDone || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+        transition={{ duration: 0.75, ease: EASE_OUT, delay: 0.3 }}
         className={`relative z-20 mx-auto flex flex-col items-center pb-9 pt-6 text-center md:pb-11 md:pt-5 ${GUTTER}`}
       >
         <p className="max-w-[44ch] text-[0.98rem] leading-relaxed text-white/90 md:text-[1.0625rem]">
@@ -638,7 +664,7 @@ function Hero({
 }
 
 /* ================================================================== */
-/* Floating Liquid Glassmorphism Header (after hero) + Menu Drawer     */
+/* Floating Liquid Glassmorphism Header (after hero)                   */
 /* ================================================================== */
 
 function DockedHeader({
@@ -670,10 +696,10 @@ function DockedHeader({
     <AnimatePresence>
       {showBar && (
         <motion.div
-          initial={{ y: -88, opacity: 0 }}
+          initial={{ y: -84, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -88, opacity: 0 }}
-          transition={{ duration: 0.38, ease: EASE_OUT }}
+          exit={{ y: -84, opacity: 0 }}
+          transition={{ duration: 0.32, ease: EASE_OUT }}
           className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-8 md:pt-4 lg:px-12"
         >
           <header className="glass-nav-floating pointer-events-auto mx-auto flex h-[3.85rem] max-w-[82rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
@@ -714,6 +740,11 @@ function DockedHeader({
   );
 }
 
+/* ================================================================== */
+/* Lag-Free D.A.D-Inspired Architectural Editorial Menu Drawer         */
+/* Pure GPU translate3d + opacity (ZERO blur/clip-path mobile lag!)    */
+/* ================================================================== */
+
 function MenuOverlay({
   open,
   onClose,
@@ -735,117 +766,159 @@ function MenuOverlay({
 
   const go = (href: string) => {
     onClose();
-    setTimeout(() => scrollToTarget(href), 420);
+    window.setTimeout(() => scrollToTarget(href), 280);
   };
 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <div
           id="site-menu-drawer"
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation menu"
-          initial={{ clipPath: "circle(0% at calc(100% - 3.5rem) 2.6rem)" }}
-          animate={{ clipPath: "circle(150% at calc(100% - 3.5rem) 2.6rem)" }}
-          exit={{ clipPath: "circle(0% at calc(100% - 3.5rem) 2.6rem)" }}
-          transition={{ duration: 0.72, ease: EASE_IN_OUT }}
-          className="fixed inset-0 z-[60] flex flex-col bg-[#06102A]/96 text-white backdrop-blur-2xl"
+          className="fixed inset-0 z-[60] flex justify-end"
         >
-          <div className="px-3 pt-3 md:px-8 md:pt-5 lg:px-12">
-            <div className="flex h-[3.85rem] items-center justify-between px-4 md:h-[4.25rem] md:px-6">
-              <BrandWordmark label={settings.signatureText} inverted />
+          {/* Fast solid-opacity scrim — no expensive animated backdrop-blur */}
+          <motion.button
+            type="button"
+            aria-label="Close navigation menu backdrop"
+            onClick={onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="fixed inset-0 bg-[#06102A]/55"
+          />
+
+          {/* Crisp Editorial Gallery Panel (D.A.D-inspired light paper & ink in Blue & White) */}
+          <motion.div
+            initial={{ x: "100%" }}
+            animate={{ x: "0%" }}
+            exit={{ x: "100%" }}
+            transition={{ duration: 0.36, ease: EASE_OUT }}
+            className="relative z-10 flex h-dvh w-full max-w-[30rem] flex-col justify-between overflow-y-auto bg-[#F7F9FF] text-[#06102A] shadow-[-24px_0_64px_-20px_rgba(6,16,42,0.35)] will-change-transform"
+          >
+            {/* Top Bar */}
+            <div className="flex items-center justify-between border-b border-[#06102A]/12 px-6 py-5">
+              <BrandWordmark label={settings.signatureText} />
 
               <button
                 type="button"
                 onClick={onClose}
                 autoFocus
                 aria-label="Close navigation menu"
-                className="group inline-flex size-11 items-center justify-center rounded-full text-white transition-colors duration-200 hover:bg-white/14"
+                className="group inline-flex size-11 items-center justify-center rounded-xl border border-[#06102A]/18 bg-white text-[#06102A] transition-[background-color,border-color,color,transform] duration-200 hover:border-[#1446F0] hover:bg-[#1446F0] hover:text-white active:scale-95"
               >
-                <span className="relative grid size-6 place-items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90">
-                  <span className="absolute h-[2px] w-5 rotate-45 rounded-full bg-current" />
-                  <span className="absolute h-[2px] w-5 -rotate-45 rounded-full bg-current" />
-                </span>
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="size-4.5 transition-transform duration-200 group-hover:scale-110"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 5l10 10M15 5L5 15"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </button>
             </div>
-          </div>
 
-          <nav
-            aria-label="Full screen navigation"
-            className={`flex flex-1 flex-col justify-center py-6 ${GUTTER}`}
-          >
-            <ul className="space-y-3 md:space-y-4">
-              {items.map((item, i) => (
-                <li
-                  key={item.href}
-                  className="overflow-hidden border-b border-white/12 pb-3 md:pb-4"
-                >
-                  <motion.button
-                    type="button"
-                    initial={{ y: "100%" }}
-                    animate={{ y: "0%" }}
-                    exit={{ y: "100%" }}
-                    transition={{
-                      duration: 0.65,
-                      ease: EASE_OUT,
-                      delay: 0.16 + i * 0.05,
-                    }}
-                    onClick={() => go(item.href)}
-                    className="group flex w-full items-center justify-between gap-6 py-2 text-left md:py-2.5"
+            {/* Editorial Navigation List with generous spacing & ink-brush hover sweep */}
+            <nav aria-label="Menu navigation" className="flex-1 px-6 py-6">
+              <ul className="border-t border-[#06102A]/12">
+                {items.map((item, i) => (
+                  <li
+                    key={item.href}
+                    className="border-b border-[#06102A]/12"
                   >
-                    <span className="display-tight text-[clamp(2.25rem,5.2vw,4.5rem)] transition-[transform,color] duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-3 group-hover:text-[#7FA0FF]">
-                      {item.label}
-                    </span>
-                    <ArrowIcon className="size-6 shrink-0 text-white/45 transition-[transform,color] duration-300 group-hover:rotate-45 group-hover:text-white" />
-                  </motion.button>
-                </li>
-              ))}
-            </ul>
-          </nav>
+                    <motion.button
+                      type="button"
+                      initial={{ opacity: 0, x: 18 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: 0.34,
+                        ease: EASE_OUT,
+                        delay: 0.06 + i * 0.035,
+                      }}
+                      onClick={() => go(item.href)}
+                      className="group relative flex w-full items-center justify-between overflow-hidden px-3 py-5 text-left transition-colors duration-200"
+                    >
+                      <span
+                        aria-hidden
+                        className="ink-wipe-layer bg-[#1446F0]"
+                      />
+                      <span className="relative z-10 flex items-baseline gap-4">
+                        <span className="num text-xs font-semibold text-[#5F6F90] transition-colors duration-200 group-hover:text-white/75">
+                          {pad(i + 1)}
+                        </span>
+                        <span className="font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.035em] text-[#06102A] transition-colors duration-200 group-hover:text-white">
+                          {item.label}
+                        </span>
+                      </span>
+                      <ArrowIcon className="relative z-10 size-5 shrink-0 text-[#5F6F90] transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+                    </motion.button>
+                  </li>
+                ))}
+              </ul>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ delay: 0.4 }}
-            className={`flex flex-wrap items-center justify-between gap-4 py-6 text-[0.95rem] text-white/75 ${GUTTER}`}
-          >
-            <span>{settings.handle}</span>
-            <div className="flex gap-6">
-              {settings.xUrl && (
-                <a
-                  className="link-sweep py-2 hover:text-white"
-                  href={settings.xUrl}
-                  target="_blank"
-                  rel="noreferrer"
+              {/* Bold Split-Ticket Action Block inside Drawer (D.A.D Contact CTA spirit) */}
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: EASE_OUT, delay: 0.24 }}
+                className="mt-7"
+              >
+                <TicketButton
+                  variant="accent"
+                  fullWidth
+                  onClick={() => go("#contact")}
                 >
-                  X (Twitter)
-                </a>
-              )}
-              {settings.telegramUrl && (
-                <a
-                  className="link-sweep py-2 hover:text-white"
-                  href={settings.telegramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Telegram
-                </a>
-              )}
-              {settings.discordUrl && (
-                <a
-                  className="link-sweep py-2 hover:text-white"
-                  href={settings.discordUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Discord
-                </a>
-              )}
+                  {settings.heroCtaLabel}
+                </TicketButton>
+              </motion.div>
+            </nav>
+
+            {/* Footer Metadata & Direct Social Links */}
+            <div className="border-t border-[#06102A]/12 bg-white px-6 py-5 text-[0.875rem] text-[#435274]">
+              <p className="font-semibold text-[#06102A]">{settings.handle}</p>
+              <div className="mt-3 flex flex-wrap gap-5 font-medium">
+                {settings.xUrl && (
+                  <a
+                    className="link-sweep py-1 hover:text-[#1446F0]"
+                    href={settings.xUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    X (Twitter)
+                  </a>
+                )}
+                {settings.telegramUrl && (
+                  <a
+                    className="link-sweep py-1 hover:text-[#1446F0]"
+                    href={settings.telegramUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Telegram
+                  </a>
+                )}
+                {settings.discordUrl && (
+                  <a
+                    className="link-sweep py-1 hover:text-[#1446F0]"
+                    href={settings.discordUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Discord
+                  </a>
+                )}
+              </div>
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );
@@ -904,7 +977,7 @@ function About({
           <RevealWords
             text={settings.heroLine2}
             className="block text-[var(--accent)]"
-            delay={0.1}
+            delay={0.09}
           />
         </h2>
       </div>
@@ -1006,7 +1079,7 @@ function About({
 }
 
 /* ================================================================== */
-/* Work: Architectural Crosshair Cards + Reflection + Ink-Brush Hover  */
+/* Latest Communities (Work): Parallax Crosshair Gallery + Ink Wipe    */
 /* ================================================================== */
 
 function Work({
@@ -1019,86 +1092,101 @@ function Work({
   return (
     <section
       id="work"
-      className={`bg-[var(--paper)] py-[clamp(5rem,11vw,9rem)] ${GUTTER}`}
+      className={`bg-[var(--paper)] py-[clamp(5.5rem,11vw,9.5rem)] ${GUTTER}`}
     >
-      {/* D.A.D-inspired mirrored water-reflection section header */}
-      <div className="mb-14 md:mb-18">
-        <div className="relative inline-block">
+      {/* Clean Authoritative Editorial Header (zero broken flipped reflection) */}
+      <div className="mb-14 grid items-end gap-6 border-b border-[var(--line)] pb-10 md:mb-18 md:grid-cols-12">
+        <div className="md:col-span-8">
           <RevealWords
             as="h2"
             text={heading}
-            className="display-tight relative z-10 block text-[clamp(2.5rem,5.5vw,5.25rem)] text-[var(--ink)]"
+            className="display-tight block text-[clamp(2.6rem,5.6vw,5.4rem)] text-[var(--ink)]"
           />
-          <span
-            aria-hidden
-            className="display-tight water-reflection -mt-1.5 block text-[clamp(2.5rem,5.5vw,5.25rem)] text-[var(--accent)]"
-          >
-            {heading}
-          </span>
         </div>
+        <FadeUp
+          delay={0.12}
+          className="md:col-span-4 md:justify-self-end md:text-right"
+        >
+          <p className="max-w-[34ch] text-[0.98rem] leading-relaxed text-[var(--ink-soft)]">
+            Selected Web3 protocols, Solana ecosystems, and creator DAOs scaled
+            with active 24/7 moderation.
+          </p>
+        </FadeUp>
       </div>
 
-      {/* Staggered Editorial Crosshair-Framed Cards (D.A.D-inspired in Blue & White) */}
-      <div className="grid grid-cols-1 gap-10 px-2 md:grid-cols-2 md:gap-12 lg:gap-16">
+      {/* Staggered Architectural Crosshair Cards with Scroll-Linked Parallax Artwork */}
+      <div className="grid grid-cols-1 gap-12 px-2 md:grid-cols-2 md:gap-14 lg:gap-16">
         {projects.map((p, i) => {
           const Tag = p.url ? "a" : "div";
           return (
-            <FadeUp
+            <motion.div
               key={p.id}
-              delay={i * 0.08}
-              className={i % 2 === 1 ? "md:mt-14" : ""}
+              initial={{ opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+              transition={{
+                duration: 0.85,
+                ease: EASE_OUT,
+                delay: (i % 2) * 0.1,
+              }}
+              className={i % 2 === 1 ? "md:mt-16" : ""}
             >
               <Tag
                 {...(p.url
                   ? { href: p.url, target: "_blank", rel: "noreferrer" }
                   : {})}
-                className="crosshair-frame group flex h-full flex-col bg-white transition-shadow duration-300 hover:shadow-[0_28px_60px_-30px_rgba(20,70,240,0.28)]"
+                className="crosshair-frame group flex h-full flex-col bg-white transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 hover:shadow-[0_32px_70px_-28px_rgba(20,70,240,0.26)]"
               >
-                {/* Visual showcase frame */}
-                <div className="p-5 pb-0 sm:p-6 sm:pb-0">
+                {/* Parallax Artwork Stage */}
+                <div className="p-4 pb-0 sm:p-6 sm:pb-0">
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--navy)]">
-                    <img
+                    <ParallaxMedia
                       src={p.imageUrl}
                       alt={p.name}
-                      decoding="async"
-                      className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.04]"
+                      className="size-full"
                     />
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--navy)]/25 via-transparent to-transparent"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--navy)]/30 via-transparent to-transparent"
                     />
                   </div>
                 </div>
 
-                {/* Editorial metadata */}
+                {/* Crisp Editorial Body */}
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-4 text-[0.8125rem] font-medium text-[var(--ink-mute)]">
-                    <span className="num">{pad(i + 1)}</span>
+                  <div className="flex items-center justify-between gap-4 text-[0.8125rem] font-semibold text-[var(--ink-mute)]">
+                    <span className="num text-[var(--accent)]">
+                      {pad(i + 1)}
+                    </span>
                     <span>{p.category}</span>
                   </div>
 
-                  <h3 className="font-display mt-3 text-[clamp(1.5rem,2.4vw,2.15rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent)]">
+                  <h3 className="font-display mt-3.5 text-[clamp(1.5rem,2.4vw,2.2rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors duration-300 group-hover:text-[var(--accent)]">
                     {p.name}
                   </h3>
 
-                  <p className="mt-2 text-[0.95rem] text-[var(--ink-soft)]">
+                  <p className="mt-2 text-[0.95rem] font-medium text-[var(--ink-soft)]">
                     {p.role}
                   </p>
                 </div>
 
-                {/* Full-width bottom action strip with D.A.D feathered ink-brush hover sweep */}
+                {/* Split-Ticket Bottom Strip with Feathered Cobalt Ink-Brush Wipe */}
                 <div className="relative overflow-hidden border-t border-[var(--line)]">
                   <span
                     aria-hidden
                     className="ink-wipe-layer bg-[var(--accent)]"
                   />
-                  <div className="relative z-10 flex items-center justify-between px-5 py-4 text-[0.875rem] font-semibold text-[var(--ink)] transition-colors duration-300 group-hover:text-white sm:px-6">
-                    <span>Explore community</span>
-                    <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <div className="relative z-10 flex items-center justify-between text-[0.875rem] font-semibold text-[var(--ink)] transition-colors duration-300 group-hover:text-white">
+                    <span className="px-5 py-4 sm:px-6">
+                      Explore community
+                    </span>
+                    <span className="grid size-13 shrink-0 place-items-center border-l border-dashed border-[var(--line)] transition-colors duration-300 group-hover:border-white/25">
+                      <ArrowIcon className="size-4 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
                   </div>
                 </div>
               </Tag>
-            </FadeUp>
+            </motion.div>
           );
         })}
       </div>
@@ -1107,61 +1195,136 @@ function Work({
 }
 
 /* ================================================================== */
-/* Expertise (Cobalt Editorial Sticky Layout inspired by D.A.D)        */
+/* What I Bring to Every Server (Midnight Navy Blueprint + Spotlights) */
 /* ================================================================== */
+
+function ExpertiseCard({
+  skill,
+  index,
+}: {
+  skill: PortfolioData["skills"][number];
+  index: number;
+}) {
+  const cardRef = useRef<HTMLLIElement>(null);
+
+  function handlePointerMove(e: React.PointerEvent<HTMLLIElement>) {
+    if (e.pointerType !== "mouse" || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    cardRef.current.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    cardRef.current.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  }
+
+  return (
+    <motion.li
+      ref={cardRef}
+      onPointerMove={handlePointerMove}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+      transition={{ duration: 0.78, ease: EASE_OUT, delay: index * 0.08 }}
+      className="spotlight-card group overflow-hidden rounded-2xl p-6 sm:p-8"
+    >
+      <div className="relative z-10">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <span className="num text-xs font-semibold text-[#7FA0FF]">
+              {pad(index + 1)}
+            </span>
+            <h3 className="font-display mt-2 text-[clamp(1.5rem,2.4vw,2.2rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white">
+              {skill.title}
+            </h3>
+          </div>
+
+          <CountUp
+            value={`${skill.percentage}%`}
+            className="display-tight num shrink-0 text-[clamp(1.9rem,2.8vw,2.65rem)] text-[#7FA0FF]"
+          />
+        </div>
+
+        <p className="mt-4 max-w-[54ch] text-[1rem] leading-relaxed text-white/78">
+          {skill.description}
+        </p>
+
+        {/* Precision Illuminated Meter */}
+        <div className="mt-6 h-[3px] w-full overflow-hidden rounded-full bg-white/12">
+          <motion.div
+            className="h-full origin-left rounded-full bg-gradient-to-r from-[#1446F0] via-[#5B87FF] to-[#BFD4FF]"
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: skill.percentage / 100 }}
+            viewport={{ once: true }}
+            transition={{
+              duration: 1.15,
+              ease: EASE_OUT,
+              delay: 0.14 + index * 0.06,
+            }}
+          />
+        </div>
+      </div>
+    </motion.li>
+  );
+}
+
+const PROCESS_STEPS = [
+  { num: "01", name: "Audit & Security" },
+  { num: "02", name: "Active Moderation" },
+  { num: "03", name: "Culture & Retention" },
+];
 
 function Expertise({ skills }: { skills: PortfolioData["skills"] }) {
   return (
     <section
       id="expertise"
-      className={`relative overflow-hidden bg-[var(--accent)] py-[clamp(5rem,11vw,9rem)] text-white ${GUTTER}`}
+      className={`relative overflow-hidden bg-[#06102A] py-[clamp(5.5rem,11vw,9.5rem)] text-white ${GUTTER}`}
     >
-      <div className="grid gap-12 md:grid-cols-12 md:gap-10">
-        {/* Sticky left editorial lead */}
-        <div className="md:col-span-5">
-          <div className="md:sticky md:top-28">
+      {/* Luminous cobalt architectural glow behind stage */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 right-[-10%] size-[36rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.34)_0%,rgba(6,16,42,0)_68%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-32 left-[-10%] size-[32rem] rounded-full bg-[radial-gradient(circle,rgba(91,135,255,0.22)_0%,rgba(6,16,42,0)_70%)]"
+      />
+
+      <div className="relative z-10 grid gap-12 lg:grid-cols-12 lg:gap-12">
+        {/* Sticky Editorial Lead + 3-Step Process Strip (D.A.D-inspired structure) */}
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-28">
             <RevealWords
               as="h2"
               text="What I bring to every server"
-              className="display-tight max-w-[12ch] text-[clamp(2.5rem,5vw,4.75rem)]"
+              className="display-tight max-w-[12ch] text-[clamp(2.5rem,4.8vw,4.6rem)] text-white"
             />
-            <FadeUp delay={0.14}>
-              <p className="mt-6 max-w-[38ch] text-[1.02rem] leading-relaxed text-white/84">
-                Structured moderation systems, proactive security tooling, and
-                human community leadership built for high-velocity Web3 teams.
+            <FadeUp delay={0.12}>
+              <p className="mt-6 max-w-[40ch] text-[1.03rem] leading-relaxed text-white/75">
+                Every Web3 community gets structured onboarding, proactive
+                anti-scam defense, and genuine daily energy that keeps holders
+                participating long after launch.
               </p>
+            </FadeUp>
+
+            {/* Clean 3-Step Workflow Strip */}
+            <FadeUp delay={0.2}>
+              <div className="mt-10 grid grid-cols-3 gap-3 border-t border-white/14 pt-6">
+                {PROCESS_STEPS.map((step) => (
+                  <div key={step.num}>
+                    <span className="num block text-xs font-semibold text-[#7FA0FF]">
+                      {step.num}
+                    </span>
+                    <span className="mt-1.5 block text-[0.8125rem] font-semibold leading-snug text-white/90">
+                      {step.name}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </FadeUp>
           </div>
         </div>
 
-        {/* Right stacked capability rows separated by crisp hairlines */}
-        <ul className="border-t border-white/28 md:col-span-7">
+        {/* Interactive Pointer-Spotlight Capability Stack */}
+        <ul className="space-y-5 lg:col-span-7">
           {skills.map((s, i) => (
-            <li key={s.id} className="border-b border-white/22">
-              <FadeUp className="py-8 md:py-10" delay={i * 0.06}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="font-display text-[clamp(1.6rem,2.6vw,2.4rem)] font-bold leading-[1.08] tracking-[-0.03em]">
-                    {s.title}
-                  </h3>
-                  <CountUp
-                    value={`${s.percentage}%`}
-                    className="display-tight num shrink-0 text-[clamp(1.65rem,2.5vw,2.35rem)] text-white/95"
-                  />
-                </div>
-                <p className="mt-3 max-w-[54ch] text-[1rem] leading-relaxed text-white/82">
-                  {s.description}
-                </p>
-                <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-white/20">
-                  <motion.div
-                    className="h-full origin-left rounded-full bg-white"
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: s.percentage / 100 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.12 }}
-                  />
-                </div>
-              </FadeUp>
-            </li>
+            <ExpertiseCard key={s.id} skill={s} index={i} />
           ))}
         </ul>
       </div>
@@ -1194,9 +1357,12 @@ function Experience({
       </div>
       <ul className="border-t border-[var(--ink)]">
         {experiences.map((e, i) => (
-          <li key={e.id} className="group border-b border-[var(--line)]">
+          <li
+            key={e.id}
+            className="group relative border-b border-[var(--line)] transition-colors duration-300 hover:bg-[var(--paper)]/55"
+          >
             <FadeUp
-              className="grid gap-4 py-8 md:grid-cols-12 md:gap-6 md:py-11"
+              className="grid gap-4 px-2 py-8 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] md:grid-cols-12 md:gap-6 md:px-4 md:py-11 md:group-hover:translate-x-1.5"
               delay={i * 0.05}
             >
               <p className="num text-[0.98rem] font-medium text-[var(--ink-soft)] md:col-span-3 md:pt-1.5">
@@ -1276,7 +1442,7 @@ function Reviews({
                 type="button"
                 onClick={() => go(dir)}
                 aria-label={dir < 0 ? "Previous review" : "Next review"}
-                className="grid size-11 place-items-center rounded-full border border-[var(--ink)]/18 bg-white/70 transition-colors duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                className="grid size-11 place-items-center rounded-full border border-[var(--ink)]/18 bg-white/75 transition-colors duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
               >
                 <ArrowIcon
                   className={`size-5 ${dir < 0 ? "-rotate-[135deg]" : "rotate-45"}`}
@@ -1300,10 +1466,10 @@ function Reviews({
           <AnimatePresence mode="wait">
             <motion.figure
               key={t.id}
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -18 }}
-              transition={{ duration: 0.45, ease: EASE_OUT }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.42, ease: EASE_OUT }}
             >
               <blockquote className="font-display max-w-[34ch] text-[clamp(1.5rem,2.8vw,2.75rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-[var(--ink)]">
                 {t.quote}
@@ -1373,7 +1539,7 @@ function Reviews({
 }
 
 /* ================================================================== */
-/* Contact + Twilight Midnight Footer (No Pulse Dot on Availability)   */
+/* Contact + Horizon-Cropped Giant Footer Wordmark (~65% visible!)     */
 /* ================================================================== */
 
 function Contact({ settings }: { settings: Settings }) {
@@ -1446,10 +1612,10 @@ function Contact({ settings }: { settings: Settings }) {
       id="contact"
       className="relative overflow-hidden bg-gradient-to-b from-[var(--accent)] via-[#0E36C4] to-[#06102A] text-white"
     >
-      {/* Subtle moonlit horizon reflection wash (D.A.D-inspired footer mood) */}
+      {/* Subtle twilight horizon glow */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_55%_at_50%_100%,rgba(91,135,255,0.28)_0%,rgba(6,16,42,0)_76%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_55%_at_50%_100%,rgba(91,135,255,0.3)_0%,rgba(6,16,42,0)_76%)]"
       />
 
       <div className={`relative z-10 pt-[clamp(5rem,11vw,9rem)] ${GUTTER}`}>
@@ -1494,7 +1660,7 @@ function Contact({ settings }: { settings: Settings }) {
                         rel="noreferrer"
                         className="group flex min-h-13 items-center justify-between py-3.5 text-[1.02rem] font-semibold"
                       >
-                        <span className="flex items-center gap-3 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-2">
+                        <span className="flex items-center gap-3 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-2">
                           <Icon className="size-[1.1rem]" />
                           {label}
                         </span>
@@ -1594,8 +1760,11 @@ function Contact({ settings }: { settings: Settings }) {
         </div>
       </div>
 
-      {/* Footer */}
-      <footer ref={footerRef} className="relative z-10 mt-[clamp(5rem,10vw,8.5rem)]">
+      {/* Footer with Horizon-Cropped Giant AYO (~65% visible rising out of bottom edge!) */}
+      <footer
+        ref={footerRef}
+        className="relative z-10 mt-[clamp(5rem,10vw,8.5rem)]"
+      >
         <div
           className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/20 py-5 text-[0.92rem] text-white/80 ${GUTTER}`}
         >
@@ -1615,7 +1784,8 @@ function Contact({ settings }: { settings: Settings }) {
             <ArrowIcon className="size-4 -rotate-45 transition-transform duration-300 group-hover:-translate-y-1" />
           </button>
         </div>
-        <div className={`pb-3 ${GUTTER}`}>
+
+        <div className={`pt-4 ${GUTTER}`}>
           <FooterWordmark
             text={toWordmark(settings.displayName)}
             progress={scrollYProgress}
@@ -1633,21 +1803,30 @@ function FooterWordmark({
   text: string;
   progress: MotionValue<number>;
 }) {
-  const y = useTransform(progress, [0, 1], ["30%", "0%"]);
+  // Emerges smoothly upward and rests sunk into the bottom edge (~60% of AYO letters visible)
+  const y = useTransform(progress, [0, 1], ["45%", "0%"]);
   const reduce = useReducedMotion();
-  const { containerRef, textRef, ready } = useFitText<
+  const { containerRef, textRef, ready, fontSize } = useFitText<
     HTMLSpanElement,
     HTMLDivElement
   >([text]);
+
+  const clippedHeight = fontSize ? `${Math.round(fontSize * 0.48)}px` : undefined;
+
   return (
-    <div ref={containerRef} className="overflow-hidden" aria-hidden>
+    <div
+      ref={containerRef}
+      style={{ height: clippedHeight }}
+      className="overflow-hidden leading-none"
+      aria-hidden
+    >
       <motion.span
         ref={textRef}
         style={{
           y: reduce ? 0 : y,
           visibility: ready ? "visible" : "hidden",
         }}
-        className="wordmark inline-block whitespace-nowrap text-[30vw]"
+        className="wordmark inline-block align-top whitespace-nowrap text-[30vw]"
       >
         {text}
       </motion.span>
