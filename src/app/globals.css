@@ -393,11 +393,176 @@ textarea {
   will-change: transform;
 }
 
+/* ================================================================== */
+/* Redesigned Menu Bar & Full-Screen Living Gradient Motion Graphics   */
+/* 100% GPU compositor transforms & opacity — ZERO blur shader lag     */
+/* ================================================================== */
+
+@keyframes nav-sheen-sweep {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  45%,
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+.nav-rim-sheen {
+  animation: nav-sheen-sweep 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes menu-aurora-orbit-1 {
+  0%,
+  100% {
+    transform: translate3d(-10%, -8%, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(14%, 10%, 0) scale(1.16) rotate(12deg);
+  }
+  66% {
+    transform: translate3d(-4%, 16%, 0) scale(0.94) rotate(-8deg);
+  }
+}
+
+@keyframes menu-aurora-orbit-2 {
+  0%,
+  100% {
+    transform: translate3d(12%, 8%, 0) scale(1.06) rotate(0deg);
+  }
+  38% {
+    transform: translate3d(-14%, -6%, 0) scale(0.92) rotate(-14deg);
+  }
+  74% {
+    transform: translate3d(6%, -14%, 0) scale(1.18) rotate(10deg);
+  }
+}
+
+@keyframes menu-aurora-orbit-3 {
+  0%,
+  100% {
+    transform: translate3d(0%, 4%, 0) scale(0.96);
+  }
+  50% {
+    transform: translate3d(-10%, -10%, 0) scale(1.14);
+  }
+}
+
+@keyframes menu-conic-breathe {
+  0% {
+    transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-50%, -50%, 0) rotate(180deg) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) rotate(360deg) scale(1);
+  }
+}
+
+@keyframes menu-orbital-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.menu-aurora-1 {
+  animation: menu-aurora-orbit-1 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.menu-aurora-2 {
+  animation: menu-aurora-orbit-2 17s ease-in-out infinite;
+  will-change: transform;
+}
+
+.menu-aurora-3 {
+  animation: menu-aurora-orbit-3 15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.menu-conic-sweep {
+  animation: menu-conic-breathe 22s linear infinite;
+  will-change: transform;
+}
+
+.menu-orbital-ring {
+  animation: menu-orbital-spin 48s linear infinite;
+  will-change: transform;
+}
+
+.menu-orbital-ring-reverse {
+  animation: menu-orbital-spin 36s linear infinite reverse;
+  will-change: transform;
+}
+
+/* Feathered cobalt-sapphire gradient brush wipe on menu rows (D.A.D-inspired) */
+.menu-row-ink-sweep {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translate3d(calc(-100% - 40px), 0, 0);
+  transition: transform 0.5s var(--ease-out), opacity 0.16s ease;
+  will-change: transform, opacity;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 70, 240, 0.24) 0%,
+    rgba(46, 108, 255, 0.42) 68%,
+    rgba(122, 174, 255, 0.52) 100%
+  );
+}
+
+.menu-row-ink-sweep::after {
+  content: "";
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  right: -24px;
+  width: 32px;
+  background: linear-gradient(
+    90deg,
+    rgba(122, 174, 255, 0.52) 0%,
+    rgba(20, 70, 240, 0.18) 100%
+  );
+  clip-path: polygon(
+    0% 0%,
+    48% 6%,
+    100% 14%,
+    52% 26%,
+    94% 38%,
+    40% 50%,
+    100% 62%,
+    58% 74%,
+    90% 86%,
+    42% 95%,
+    0% 100%
+  );
+}
+
+.group\/row:hover .menu-row-ink-sweep,
+.group\/row:focus-visible .menu-row-ink-sweep,
+.menu-row-active .menu-row-ink-sweep {
+  opacity: 1;
+  transform: translate3d(0%, 0, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb-a,
   .ambient-orb-b,
   .ambient-orb-c,
-  .lab-glyph {
+  .lab-glyph,
+  .nav-rim-sheen,
+  .menu-aurora-1,
+  .menu-aurora-2,
+  .menu-aurora-3,
+  .menu-conic-sweep,
+  .menu-orbital-ring,
+  .menu-orbital-ring-reverse {
     animation: none;
   }
 }

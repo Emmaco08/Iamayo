@@ -95,52 +95,57 @@ export function MenuTriggerButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label="Open navigation menu"
+      aria-label={expanded ? "Close navigation menu" : "Open navigation menu"}
       aria-expanded={expanded}
       aria-controls={controlsId}
-      className={`group inline-flex size-11 items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-2 ${
+      className={`group relative inline-flex h-11 items-center gap-2.5 overflow-hidden rounded-full border px-3.5 transition-[background-color,border-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] focus-visible:outline-2 sm:px-4 ${
         isLight
-          ? "text-white hover:bg-white/14"
-          : "text-[var(--ink)] hover:bg-[var(--paper)]"
+          ? "border-white/28 bg-white/10 text-white hover:border-white/55 hover:bg-white/18 focus-visible:outline-white"
+          : "border-[#06102A]/14 bg-[#F3F6FE] text-[#06102A] hover:border-[#1446F0]/45 hover:bg-[#1446F0] hover:text-white focus-visible:outline-[#1446F0]"
       }`}
     >
-      <svg
-        viewBox="0 0 26 20"
-        className="h-[18px] w-[24px] overflow-visible"
-        fill="none"
-        aria-hidden="true"
-      >
-        <line
-          x1="2"
-          y1="3.5"
-          x2="24"
-          y2="3.5"
-          stroke="currentColor"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+      {/* Rolling kinetic MENU / CLOSE label (pixel-locked h-4 slot prevents subpixel offset) */}
+      <span className="relative hidden h-4 overflow-hidden text-[0.75rem] font-bold leading-4 tracking-[0.12em] uppercase sm:inline-block">
+        <span
+          className={`flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            expanded
+              ? "-translate-y-4"
+              : "translate-y-0 group-hover:-translate-y-4"
+          }`}
+        >
+          <span className="flex h-4 items-center">
+            {expanded ? "Close" : "Menu"}
+          </span>
+          <span aria-hidden className="flex h-4 items-center">
+            {expanded ? "Close" : "Menu"}
+          </span>
+        </span>
+      </span>
+
+      {/* Sculptural 3-bar -> X morphing indicator */}
+      <span className="relative flex h-[15px] w-[20px] flex-col items-end justify-between">
+        <span
+          className={`block h-[2px] origin-center rounded-full bg-current transition-[transform,width] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            expanded
+              ? "w-[20px] translate-y-[6.5px] rotate-45"
+              : "w-[20px] group-hover:w-[15px]"
+          }`}
         />
-        <line
-          x1="7"
-          y1="10"
-          x2="24"
-          y2="10"
-          stroke="currentColor"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-1.5"
+        <span
+          className={`block h-[2px] rounded-full bg-current transition-[transform,opacity,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            expanded
+              ? "w-0 scale-x-0 opacity-0"
+              : "w-[14px] group-hover:w-[20px]"
+          }`}
         />
-        <line
-          x1="12"
-          y1="16.5"
-          x2="24"
-          y2="16.5"
-          stroke="currentColor"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-2.5"
+        <span
+          className={`block h-[2px] origin-center rounded-full bg-current transition-[transform,width] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            expanded
+              ? "w-[20px] -translate-y-[6.5px] -rotate-45"
+              : "w-[9px] group-hover:w-[13px]"
+          }`}
         />
-      </svg>
+      </span>
     </button>
   );
 }

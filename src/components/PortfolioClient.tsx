@@ -13,7 +13,6 @@ import {
   MotionConfig,
   motion,
   useMotionValue,
-  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -23,19 +22,23 @@ import {
 import { toast } from "sonner";
 import type { PortfolioData, ProjectItem } from "@/lib/types";
 import { isVideoMediaUrl } from "@/lib/image-upload";
-import { BrandWordmark, MenuTriggerButton } from "@/components/SignatureLogo";
+import { BrandWordmark } from "@/components/SignatureLogo";
 import {
   ECLIPSE_TIMING,
   EclipseSunriseBackdrop,
   useEclipseIntro,
 } from "@/components/IntroPreloader";
 import {
+  CinemaMenuOverlay,
+  DockedNavBar,
+  HeroNavBar,
+} from "@/components/NavigationSystem";
+import {
   AmbientGradientStage,
   ArrowIcon,
   ClipReveal,
   CountUp,
   DiscordIcon,
-  EASE_IN_OUT,
   EASE_OUT,
   FadeUp,
   Magnetic,
@@ -49,7 +52,6 @@ import {
   VelocityMarquee,
   XIcon,
   scrollToTarget,
-  setScrollLocked,
   useFitText,
 } from "@/components/Motion";
 
@@ -166,11 +168,12 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
         <Hero
           settings={settings}
           navItems={navItems}
+          activeSection={activeSection}
           menuOpen={menuOpen}
           onMenu={() => setMenuOpen(true)}
         />
 
-        <DockedHeader
+        <DockedNavBar
           settings={settings}
           navItems={navItems}
           activeSection={activeSection}
@@ -178,12 +181,14 @@ export function PortfolioClient({ data }: { data: PortfolioData }) {
           onMenu={() => setMenuOpen(true)}
         />
 
-        <MenuOverlay
+        <CinemaMenuOverlay
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
           items={navItems}
           activeSection={activeSection}
           settings={settings}
+          projects={projects}
+          metrics={settings.showMetrics ? metrics : []}
         />
 
         <main id="main-content">
@@ -572,11 +577,13 @@ function Wordmark({
 function Hero({
   settings,
   navItems,
+  activeSection,
   menuOpen,
   onMenu,
 }: {
   settings: Settings;
   navItems: { label: string; href: string }[];
+  activeSection: string;
   menuOpen: boolean;
   onMenu: () => void;
 }) {
@@ -648,61 +655,17 @@ function Hero({
         </motion.div>
       )}
 
-      {/* Liquid Glassmorphism Top Navigation (pure opacity fade after sunrise passes top edge) */}
-      <motion.header
-        initial={instant ? false : { opacity: 0 }}
-        animate={armed || instant ? { opacity: 1 } : { opacity: 0 }}
-        transition={
-          instant
-            ? { duration: 0 }
-            : {
-                duration: 0.6,
-                delay: ECLIPSE_TIMING.uiRevealDelay,
-                ease: EASE_OUT,
-              }
-        }
-        className="relative z-20 px-3 pt-3 md:px-8 md:pt-5 lg:px-12"
-      >
-        <div
-          style={
-            !settled && !instant
-              ? { backdropFilter: "none", WebkitBackdropFilter: "none" }
-              : undefined
-          }
-          className="glass-nav-hero mx-auto flex h-[3.85rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6"
-        >
-          <button
-            type="button"
-            onClick={() => scrollToTarget(0)}
-            aria-label={`${settings.signatureText} home`}
-            className="inline-flex min-h-11 items-center rounded-lg focus-visible:outline-white"
-          >
-            <BrandWordmark label={settings.signatureText} inverted />
-          </button>
-
-          <nav
-            aria-label="Hero quick navigation"
-            className="hidden items-center gap-6 lg:flex"
-          >
-            {navItems.map((item) => (
-              <button
-                key={item.href}
-                type="button"
-                onClick={() => scrollToTarget(item.href)}
-                className="link-sweep py-1.5 text-[0.9rem] font-medium text-white/90 transition-colors duration-200 hover:text-white"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          <MenuTriggerButton
-            onClick={onMenu}
-            tone="light"
-            expanded={menuOpen}
-          />
-        </div>
-      </motion.header>
+      {/* Redesigned Liquid Glassmorphism Top Navigation Bar */}
+      <HeroNavBar
+        settings={settings}
+        navItems={navItems}
+        activeSection={activeSection}
+        menuOpen={menuOpen}
+        onMenu={onMenu}
+        armed={armed}
+        settled={settled}
+        instant={instant}
+      />
 
       {/* Centerpiece Stage */}
       <div className={`relative z-10 my-auto pt-5 md:pt-2 ${GUTTER}`}>
@@ -874,382 +837,6 @@ function Hero({
         </div>
       </motion.div>
     </section>
-  );
-}
-
-/* ================================================================== */
-/* Floating Liquid Glassmorphism Header with Active Section Pill       */
-/* ================================================================== */
-
-function DockedHeader({
-  settings,
-  navItems,
-  activeSection,
-  menuOpen,
-  onMenu,
-}: {
-  settings: Settings;
-  navItems: { label: string; href: string }[];
-  activeSection: string;
-  menuOpen: boolean;
-  onMenu: () => void;
-}) {
-  const { scrollY } = useScroll();
-  const [visible, setVisible] = useState(false);
-
-  useMotionValueEvent(scrollY, "change", (v) => {
-    if (typeof window === "undefined") return;
-    const heroEl = document.querySelector("[data-hero-section]");
-    const threshold = heroEl
-      ? heroEl.getBoundingClientRect().height - 84
-      : window.innerHeight * 0.72;
-    setVisible(v > Math.max(260, threshold));
-  });
-
-  const showBar = visible && !menuOpen;
-
-  return (
-    <AnimatePresence>
-      {showBar && (
-        <motion.div
-          initial={{ y: -84, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -84, opacity: 0 }}
-          transition={{ duration: 0.32, ease: EASE_OUT }}
-          className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-8 md:pt-4 lg:px-12"
-        >
-          <header className="glass-nav-floating pointer-events-auto mx-auto flex h-[3.85rem] max-w-[82rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
-            <button
-              type="button"
-              onClick={() => scrollToTarget(0)}
-              aria-label={`${settings.signatureText} back to top`}
-              className="inline-flex min-h-11 items-center rounded-xl"
-            >
-              <BrandWordmark label={settings.signatureText} />
-            </button>
-
-            <nav
-              aria-label="Primary sections"
-              className="hidden items-center gap-1 lg:flex"
-            >
-              {navItems.map((item) => {
-                const isActive = activeSection === item.href;
-                return (
-                  <button
-                    key={item.href}
-                    type="button"
-                    onClick={() => scrollToTarget(item.href)}
-                    className={`relative rounded-full px-3.5 py-2 text-[0.9rem] font-medium transition-colors duration-200 ${
-                      isActive
-                        ? "text-white"
-                        : "text-[var(--ink-soft)] hover:text-[var(--accent)]"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="active-nav-pill"
-                        transition={{
-                          type: "spring",
-                          stiffness: 340,
-                          damping: 30,
-                        }}
-                        className="absolute inset-0 rounded-full bg-[var(--accent)] shadow-[0_6px_18px_-6px_rgba(20,70,240,0.65)]"
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            <MenuTriggerButton
-              onClick={onMenu}
-              tone="dark"
-              expanded={menuOpen}
-            />
-          </header>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-/* ================================================================== */
-/* Cinema Full-Screen Two-Stage Architectural Curtain Menu             */
-/* Pure GPU translate3d open/close + mobile safe-area clearance        */
-/* ================================================================== */
-
-function MenuOverlay({
-  open,
-  onClose,
-  items,
-  activeSection,
-  settings,
-}: {
-  open: boolean;
-  onClose: () => void;
-  items: { label: string; href: string }[];
-  activeSection: string;
-  settings: Settings;
-}) {
-  useEffect(() => {
-    setScrollLocked(open);
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  const go = (href: string) => {
-    onClose();
-    window.setTimeout(() => scrollToTarget(href), 360);
-  };
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <div
-          id="site-menu-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Site navigation menu"
-          className="fixed inset-0 z-[60] overflow-hidden"
-        >
-          {/* Stage 1: Leading Electric Cobalt Curtain — sweeps first on open, trails cleanly on close */}
-          <motion.div
-            aria-hidden
-            initial={{ y: "-100%" }}
-            animate={{
-              y: "0%",
-              transition: { duration: 0.42, ease: EASE_IN_OUT },
-            }}
-            exit={{
-              y: "-100%",
-              transition: { duration: 0.34, delay: 0.08, ease: EASE_IN_OUT },
-            }}
-            className="fixed inset-0 bg-[#1446F0] will-change-transform"
-          />
-
-          {/* Stage 2: Deep Midnight Atmospheric Canvas — follows 60ms behind on open, lifts first on close */}
-          <motion.div
-            initial={{ y: "-100%" }}
-            animate={{
-              y: "0%",
-              transition: { duration: 0.48, delay: 0.06, ease: EASE_IN_OUT },
-            }}
-            exit={{
-              y: "-100%",
-              transition: { duration: 0.36, delay: 0.02, ease: EASE_IN_OUT },
-            }}
-            className="relative z-10 flex h-dvh w-full flex-col overflow-y-auto bg-[#06102A] text-white will-change-transform"
-          >
-            {/* Subtle Living Cobalt Atmospheric Gradient */}
-            <AmbientGradientStage variant="menu" />
-
-            {/* Top Bar */}
-            <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                transition: { duration: 0.36, delay: 0.22, ease: EASE_OUT },
-              }}
-              exit={{
-                opacity: 0,
-                y: -8,
-                transition: { duration: 0.16, ease: "easeIn" },
-              }}
-              className={`relative z-10 flex items-center justify-between border-b border-white/12 py-4 md:py-5 ${GUTTER}`}
-            >
-              <button
-                type="button"
-                onClick={() => go("#top")}
-                aria-label={`${settings.signatureText} home`}
-                className="inline-flex min-h-11 items-center rounded-lg"
-              >
-                <BrandWordmark label={settings.signatureText} inverted />
-              </button>
-
-              <button
-                type="button"
-                onClick={onClose}
-                autoFocus
-                aria-label="Close navigation menu"
-                className="group inline-flex size-11 items-center justify-center rounded-full border border-white/22 bg-white/8 text-white transition-[background-color,border-color,transform] duration-200 hover:border-[#1446F0] hover:bg-[#1446F0] active:scale-95"
-              >
-                <svg
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  className="size-4.5 transition-transform duration-200 group-hover:scale-110"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 5l10 10M15 5L5 15"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </motion.div>
-
-            {/* Monumental Navigation Grid + Direct Action Column */}
-            <div
-              className={`relative z-10 mx-auto flex w-full max-w-[82rem] flex-1 flex-col justify-between gap-5 py-5 md:grid md:grid-cols-12 md:items-center md:gap-12 md:py-10 ${GUTTER}`}
-            >
-              <nav
-                aria-label="Menu navigation"
-                className="md:col-span-7"
-              >
-                <ul className="divide-y divide-white/10 border-y border-white/10">
-                  {items.map((item, i) => {
-                    const isActive = activeSection === item.href;
-                    return (
-                      <li key={item.href}>
-                        <button
-                          type="button"
-                          onClick={() => go(item.href)}
-                          className="group relative flex w-full items-center justify-between overflow-hidden py-3 text-left md:py-4.5"
-                        >
-                          <span className="inline-flex items-center gap-3.5 overflow-hidden">
-                            <motion.span
-                              initial={{ y: "115%" }}
-                              animate={{
-                                y: "0%",
-                                transition: {
-                                  duration: 0.48,
-                                  delay: 0.22 + i * 0.04,
-                                  ease: EASE_OUT,
-                                },
-                              }}
-                              exit={{
-                                y: "115%",
-                                transition: {
-                                  duration: 0.2,
-                                  ease: "easeIn",
-                                },
-                              }}
-                              className={`font-display inline-flex items-center gap-3.5 text-[clamp(1.7rem,4.4vw,3.5rem)] font-extrabold leading-[1.06] tracking-[-0.035em] transition-[color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-2.5 ${
-                                isActive
-                                  ? "text-[#7AA4FF]"
-                                  : "text-white group-hover:text-[#7AA4FF]"
-                              }`}
-                            >
-                              {isActive && (
-                                <span
-                                  aria-hidden
-                                  className="size-2.5 rounded-full bg-[#1446F0] ring-4 ring-[#1446F0]/30"
-                                />
-                              )}
-                              {item.label}
-                            </motion.span>
-                          </span>
-
-                          <motion.span
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{
-                              opacity: 1,
-                              x: 0,
-                              transition: {
-                                duration: 0.35,
-                                delay: 0.28 + i * 0.04,
-                                ease: EASE_OUT,
-                              },
-                            }}
-                            exit={{ opacity: 0, transition: { duration: 0.14 } }}
-                            className="grid size-10 shrink-0 place-items-center rounded-full border border-white/14 text-white/60 transition-[background-color,border-color,color,transform] duration-300 group-hover:border-[#1446F0] group-hover:bg-[#1446F0] group-hover:text-white"
-                          >
-                            <ArrowIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                          </motion.span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-
-              {/* Right / Bottom CTA + Social Metadata with generous safe-area clearance */}
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  transition: { duration: 0.45, delay: 0.34, ease: EASE_OUT },
-                }}
-                exit={{
-                  opacity: 0,
-                  y: 12,
-                  transition: { duration: 0.16, ease: "easeIn" },
-                }}
-                className="flex flex-col gap-5 pb-[max(2.75rem,calc(env(safe-area-inset-bottom)+2rem))] md:col-span-5 md:gap-6 md:pb-0"
-              >
-                <div className="hidden space-y-3 md:block">
-                  <p className="font-display text-[1.25rem] font-bold tracking-[-0.02em] text-white md:text-[1.5rem]">
-                    {settings.roleTitle}
-                  </p>
-                  {settings.availabilityText && (
-                    <p className="text-[0.95rem] text-white/70">
-                      {settings.availabilityText}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <TicketButton
-                    variant="white"
-                    fullWidth
-                    onClick={() => go("#contact")}
-                  >
-                    {settings.heroCtaLabel}
-                  </TicketButton>
-                </div>
-
-                <div className="border-t border-white/12 pt-5">
-                  <p className="text-[0.95rem] font-semibold text-white">
-                    {settings.handle}
-                  </p>
-                  <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[0.92rem] font-medium text-white/78">
-                    {settings.xUrl && (
-                      <a
-                        className="inline-flex min-h-10 items-center gap-2 transition-colors hover:text-[#7AA4FF]"
-                        href={settings.xUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <XIcon className="size-4" />
-                        <span>X (Twitter)</span>
-                      </a>
-                    )}
-                    {settings.telegramUrl && (
-                      <a
-                        className="inline-flex min-h-10 items-center gap-2 transition-colors hover:text-[#7AA4FF]"
-                        href={settings.telegramUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <TelegramIcon className="size-4" />
-                        <span>Telegram</span>
-                      </a>
-                    )}
-                    {settings.discordUrl && (
-                      <a
-                        className="inline-flex min-h-10 items-center gap-2 transition-colors hover:text-[#7AA4FF]"
-                        href={settings.discordUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <DiscordIcon className="size-4" />
-                        <span>Discord</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
   );
 }
 
