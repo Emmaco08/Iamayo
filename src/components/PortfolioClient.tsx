@@ -25,11 +25,10 @@ import type { PortfolioData, ProjectItem } from "@/lib/types";
 import { isVideoMediaUrl } from "@/lib/image-upload";
 import { BrandWordmark, MenuTriggerButton } from "@/components/SignatureLogo";
 import {
+  ECLIPSE_TIMING,
   EclipseIntroChrome,
   EclipseSunriseBackdrop,
-  isAtLeastPhase,
   useEclipseIntro,
-  type EclipsePhase,
 } from "@/components/IntroPreloader";
 import {
   AmbientGradientStage,
@@ -322,18 +321,18 @@ function TicketButton({
 }
 
 /* ================================================================== */
-/* Hero Portrait Video / Image with Eclipse Head-Down -> Head-Raise    */
+/* Hero Portrait Video / Image with Direct-Ref 60fps Head-Raise        */
 /* ================================================================== */
 
 function HeroPortraitMedia({
   src,
   alt,
-  playVideo,
+  armed,
   skipped,
 }: {
   src: string;
   alt: string;
-  playVideo: boolean;
+  armed: boolean;
   skipped: boolean;
 }) {
   const reduce = useReducedMotion();
@@ -346,35 +345,53 @@ function HeroPortraitMedia({
     src === "/videos/ayo-hero-reveal.webm";
 
   useEffect(() => {
-    if (!isVideo || !playVideo || reduce) return;
+    if (!isVideo || !armed || reduce) return;
     const vid = videoRef.current;
     if (!vid) return;
 
-    const startPlayback = () => {
-      if (skipped && Number.isFinite(vid.duration) && vid.duration > 0) {
-        vid.currentTime = Math.max(0, vid.duration - 0.05);
-        vid.pause();
+    if (skipped) {
+      const jumpToEnd = () => {
+        if (Number.isFinite(vid.duration) && vid.duration > 0) {
+          vid.currentTime = Math.max(0, vid.duration - 0.05);
+          vid.pause();
+        }
         setHasPlayed(true);
-        return;
+      };
+      if (vid.readyState >= 1) jumpToEnd();
+      else {
+        vid.addEventListener("loadedmetadata", jumpToEnd, { once: true });
+        return () => vid.removeEventListener("loadedmetadata", jumpToEnd);
       }
-      vid.currentTime = 0;
-      const promise = vid.play();
-      if (promise) {
-        promise
-          .then(() => setHasPlayed(true))
-          .catch(() => {
-            // Autoplay fallback
-          });
-      }
-    };
-
-    if (vid.readyState >= 2) {
-      startPlayback();
-    } else {
-      vid.addEventListener("canplay", startPlayback, { once: true });
-      return () => vid.removeEventListener("canplay", startPlayback);
+      return;
     }
-  }, [isVideo, playVideo, skipped, reduce, src]);
+
+    let playListener: (() => void) | null = null;
+    const timerId = window.setTimeout(() => {
+      const startPlayback = () => {
+        vid.currentTime = 0;
+        const promise = vid.play();
+        if (promise) {
+          promise
+            .then(() => setHasPlayed(true))
+            .catch(() => {
+              // Autoplay fallback
+            });
+        }
+      };
+
+      if (vid.readyState >= 2) {
+        startPlayback();
+      } else {
+        playListener = startPlayback;
+        vid.addEventListener("canplay", startPlayback, { once: true });
+      }
+    }, ECLIPSE_TIMING.videoStartMs);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (playListener) vid.removeEventListener("canplay", playListener);
+    };
+  }, [isVideo, armed, skipped, reduce, src]);
 
   const handleReplay = () => {
     const vid = videoRef.current;
@@ -415,16 +432,16 @@ function HeroPortraitMedia({
     <motion.img
       src={fallbackSrc}
       alt={alt}
-      initial={reduce ? false : { scale: 1.12 }}
+      initial={reduce ? false : { scale: 1.08 }}
       animate={{ scale: 1 }}
-      transition={{ duration: 1.25, ease: EASE_OUT, delay: 0.12 }}
+      transition={{ duration: 1.1, ease: EASE_OUT }}
       className="absolute inset-0 size-full object-cover"
     />
   );
 }
 
 /* ================================================================== */
-/* Hero (Concept 3: Chrome Portrait Eclipse Single-Take Awakening)     */
+/* Hero (Concept 3: 120fps GPU-Only Chrome Portrait Eclipse)           */
 /* ================================================================== */
 
 function WordmarkLetter({
@@ -432,64 +449,90 @@ function WordmarkLetter({
   factor,
   progress,
   spread,
-  phase,
+  armed,
+  settled,
+  skipped,
 }: {
   char: string;
   factor: number;
   progress: MotionValue<number>;
   spread: number;
-  phase: EclipsePhase;
+  armed: boolean;
+  settled: boolean;
+  skipped: boolean;
 }) {
   const reduce = useReducedMotion();
   const scrollX = useTransform(progress, [0, 1], ["0%", `${factor * spread}%`]);
 
-  const isAwaken = isAtLeastPhase(phase, "awaken");
-  const isFill = isAtLeastPhase(phase, "fill");
-  const isSettled = phase === "settled";
-
-  // Flanking letters glide inward from left (-22%) & right (+22%) during awaken
-  const startOffsetX = factor < -0.1 ? "-24%" : factor > 0.1 ? "24%" : "0%";
+  const instant = Boolean(reduce) || skipped;
+  const startOffsetX = factor < -0.1 ? "-22%" : factor > 0.1 ? "22%" : "0%";
 
   return (
     <motion.span style={{ x: scrollX }} className="inline-block">
       <motion.span
         className="relative inline-block will-change-transform"
-        initial={reduce ? false : { x: startOffsetX, opacity: 0 }}
+        initial={instant ? false : { x: startOffsetX, opacity: 0 }}
         animate={
-          isAwaken || reduce
+          armed || instant
             ? { x: "0%", opacity: 1 }
             : { x: startOffsetX, opacity: 0 }
         }
-        transition={{ duration: 0.72, ease: EASE_OUT }}
+        transition={
+          instant
+            ? { duration: 0 }
+            : {
+                duration: ECLIPSE_TIMING.wireframeDuration,
+                delay: ECLIPSE_TIMING.wireframeDelay,
+                ease: EASE_OUT,
+              }
+        }
       >
-        {/* Solid stark-white fill layer rising smoothly bottom-to-top */}
+        {/* Solid stark-white fill rising bottom-to-top via counter-translating GPU transforms (ZERO clip-path paint!) */}
         <motion.span
-          className="inline-block text-white will-change-[clip-path]"
-          initial={reduce ? false : { clipPath: "inset(100% 0% 0% 0%)" }}
-          animate={
-            isFill || reduce
-              ? { clipPath: "inset(0% 0% 0% 0%)" }
-              : { clipPath: "inset(100% 0% 0% 0%)" }
+          className="inline-block overflow-hidden align-top will-change-transform"
+          initial={instant ? false : { y: "102%" }}
+          animate={armed || instant ? { y: "0%" } : { y: "102%" }}
+          transition={
+            instant
+              ? { duration: 0 }
+              : {
+                  duration: ECLIPSE_TIMING.fillDuration,
+                  delay: ECLIPSE_TIMING.fillDelay,
+                  ease: [0.65, 0, 0.35, 1],
+                }
           }
-          transition={{ duration: 0.72, ease: [0.65, 0, 0.35, 1] }}
         >
-          {char}
+          <motion.span
+            className="inline-block text-white will-change-transform"
+            initial={instant ? false : { y: "-102%" }}
+            animate={armed || instant ? { y: "0%" } : { y: "-102%" }}
+            transition={
+              instant
+                ? { duration: 0 }
+                : {
+                    duration: ECLIPSE_TIMING.fillDuration,
+                    delay: ECLIPSE_TIMING.fillDelay,
+                    ease: [0.65, 0, 0.35, 1],
+                  }
+            }
+          >
+            {char}
+          </motion.span>
         </motion.span>
 
-        {/* Glowing sapphire-white wireframe outline visible while awakening & filling */}
-        {!isSettled && !reduce && (
+        {/* Sapphire wireframe stroke layer visible while awakening & filling, then fades out cleanly */}
+        {!settled && !instant && (
           <motion.span
             aria-hidden
             className="wordmark-wireframe pointer-events-none absolute inset-0 select-none"
             initial={{ opacity: 0 }}
-            animate={{
-              opacity: isAtLeastPhase(phase, "sunrise")
-                ? 0
-                : isAwaken
-                  ? 0.92
-                  : 0,
+            animate={armed ? { opacity: [0, 0.95, 0.95, 0] } : { opacity: 0 }}
+            transition={{
+              duration: 1.85,
+              delay: ECLIPSE_TIMING.wireframeDelay,
+              times: [0, 0.18, 0.84, 1],
+              ease: EASE_OUT,
             }}
-            transition={{ duration: 0.45, ease: EASE_OUT }}
           >
             {char}
           </motion.span>
@@ -503,13 +546,17 @@ function Wordmark({
   text,
   progress,
   spread = 0,
-  phase,
+  armed,
+  settled,
+  skipped,
   className = "",
 }: {
   text: string;
   progress: MotionValue<number>;
   spread?: number;
-  phase: EclipsePhase;
+  armed: boolean;
+  settled: boolean;
+  skipped: boolean;
   className?: string;
 }) {
   const { containerRef, textRef, ready } = useFitText<
@@ -536,7 +583,9 @@ function Wordmark({
             factor={(i - (letters.length - 1) / 2) / mid}
             progress={progress}
             spread={spread}
-            phase={phase}
+            armed={armed}
+            settled={settled}
+            skipped={skipped}
           />
         ))}
       </span>
@@ -557,7 +606,7 @@ function Hero({
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const { phase, skipped, skip } = useEclipseIntro();
+  const { armed, settled, skipped, skip } = useEclipseIntro();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -566,7 +615,7 @@ function Hero({
   const portraitScrollY = useTransform(scrollYProgress, [0, 1], ["0%", "-18%"]);
   const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 1.07]);
 
-  // Multi-plane pointer parallax
+  // Multi-plane pointer parallax (desktop mouse only)
   const px = useMotionValue(0);
   const py = useMotionValue(0);
   const spx = useSpring(px, { stiffness: 110, damping: 24, mass: 0.6 });
@@ -579,9 +628,7 @@ function Hero({
   const planeFrontY = useTransform(spy, [-1, 1], [12, -12]);
 
   const wordmark = toWordmark(settings.displayName);
-  const isAwaken = isAtLeastPhase(phase, "awaken");
-  const isSunrise = isAtLeastPhase(phase, "sunrise");
-  const isSettled = phase === "settled";
+  const instant = Boolean(reduce) || skipped;
 
   function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
     if (reduce || e.pointerType !== "mouse" || !ref.current) return;
@@ -605,32 +652,49 @@ function Hero({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={`relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden text-white ${
-        isSettled ? "bg-[var(--accent)]" : "bg-[#040A1E]"
+        settled ? "bg-[var(--accent)]" : "bg-[#040A1E]"
       }`}
     >
-      {/* Concept 3 Single-Take Midnight Void -> Radial Cobalt Sunrise Wave */}
-      <EclipseSunriseBackdrop phase={phase} />
+      {/* Concept 3 Single-Take 120fps Radial Cobalt Sunrise Backdrop */}
+      <EclipseSunriseBackdrop armed={armed} settled={settled} />
 
-      {/* Plane 1: Living Animated Atmospheric Cobalt Studio Gradient (fades in with sunrise) */}
-      <motion.div
-        aria-hidden
-        initial={reduce ? false : { opacity: 0 }}
-        animate={{ opacity: isSunrise || reduce ? 1 : 0 }}
-        transition={{ duration: 0.85, delay: isSunrise ? 0.25 : 0, ease: EASE_OUT }}
-        style={reduce ? undefined : { x: planeBackX, y: planeBackY }}
-        className="pointer-events-none absolute -inset-4 z-[1]"
-      >
-        <AmbientGradientStage variant="hero" />
-      </motion.div>
+      {/* Plane 1: Living Animated Atmospheric Cobalt Studio Gradient (mounts only once sunrise settles for zero intro GPU contention!) */}
+      {settled && (
+        <motion.div
+          aria-hidden
+          initial={instant ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, ease: EASE_OUT }}
+          style={reduce ? undefined : { x: planeBackX, y: planeBackY }}
+          className="pointer-events-none absolute -inset-4 z-[1]"
+        >
+          <AmbientGradientStage variant="hero" />
+        </motion.div>
+      )}
 
-      {/* Liquid Glassmorphism Top Navigation */}
+      {/* Liquid Glassmorphism Top Navigation (pure opacity fade after sunrise passes top edge) */}
       <motion.header
-        initial={reduce ? false : { opacity: 0, y: -14 }}
-        animate={isSunrise || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -14 }}
-        transition={{ duration: 0.68, delay: isSunrise && !skipped ? 0.28 : 0, ease: EASE_OUT }}
+        initial={instant ? false : { opacity: 0 }}
+        animate={armed || instant ? { opacity: 1 } : { opacity: 0 }}
+        transition={
+          instant
+            ? { duration: 0 }
+            : {
+                duration: 0.6,
+                delay: ECLIPSE_TIMING.uiRevealDelay,
+                ease: EASE_OUT,
+              }
+        }
         className="relative z-20 px-3 pt-3 md:px-8 md:pt-5 lg:px-12"
       >
-        <div className="glass-nav-hero mx-auto flex h-[3.85rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6">
+        <div
+          style={
+            !settled && !instant
+              ? { backdropFilter: "none", WebkitBackdropFilter: "none" }
+              : undefined
+          }
+          className="glass-nav-hero mx-auto flex h-[3.85rem] items-center justify-between rounded-2xl px-4 md:h-[4.25rem] md:rounded-full md:px-6"
+        >
           <button
             type="button"
             onClick={() => scrollToTarget(0)}
@@ -671,9 +735,17 @@ function Hero({
         </h1>
 
         <motion.p
-          initial={reduce ? false : { opacity: 0, y: 10 }}
-          animate={isSunrise || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-          transition={{ duration: 0.65, delay: isSunrise && !skipped ? 0.32 : 0, ease: EASE_OUT }}
+          initial={instant ? false : { opacity: 0, y: 10 }}
+          animate={armed || instant ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+          transition={
+            instant
+              ? { duration: 0 }
+              : {
+                  duration: 0.6,
+                  delay: ECLIPSE_TIMING.uiRevealDelay + 0.04,
+                  ease: EASE_OUT,
+                }
+          }
           className="mx-auto text-center text-[0.875rem] font-medium text-white/84 md:text-[0.9375rem]"
         >
           {settings.roleTitle}
@@ -681,7 +753,7 @@ function Hero({
         </motion.p>
 
         <div className="relative mx-auto mt-5 w-full max-w-[66rem] pb-2 pt-[clamp(4.75rem,20vw,6.25rem)] md:mt-4 md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
-          {/* Plane 2: Wireframe -> Solid Rising Monumental Wordmark */}
+          {/* Plane 2: Wireframe -> Solid Rising Monumental Wordmark (100% GPU transforms) */}
           <motion.div
             style={reduce ? undefined : { x: planeMidX, y: planeMidY }}
           >
@@ -689,11 +761,13 @@ function Hero({
               text={wordmark}
               progress={scrollYProgress}
               spread={reduce ? 0 : 10}
-              phase={phase}
+              armed={armed}
+              settled={settled}
+              skipped={skipped}
             />
           </motion.div>
 
-          {/* Plane 3: Expanding Vertical Light Slit -> 60fps Head-Raise 3D Portrait */}
+          {/* Plane 3: Dual-Door GPU Slit Aperture -> 60fps Head-Raise 3D Portrait */}
           <motion.div
             style={
               reduce
@@ -708,46 +782,90 @@ function Hero({
           >
             <motion.div
               style={reduce ? undefined : { y: planeFrontY }}
-              initial={
-                reduce
-                  ? false
-                  : {
-                      clipPath: "inset(0% 48.5% 0% 48.5% round 999px)",
-                      scale: 0.94,
-                    }
+              initial={instant ? false : { scale: 0.94, opacity: 0.75 }}
+              animate={
+                armed || instant
+                  ? { scale: 1, opacity: 1 }
+                  : { scale: 0.94, opacity: 0.75 }
               }
-              animate={{
-                clipPath: "inset(0% 0% 0% 0% round 999px)",
-                scale: 1,
-              }}
-              transition={{ duration: 0.78, ease: EASE_OUT }}
-              className={`relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] transition-[box-shadow] duration-700 ${
-                isSunrise
-                  ? "shadow-[0_38px_82px_-20px_rgba(6,16,42,0.78)] ring-[5px] ring-[var(--accent)]"
-                  : "shadow-[0_0_48px_rgba(76,140,255,0.75)] ring-[4px] ring-[#6AA2FF]"
-              }`}
+              transition={
+                instant
+                  ? { duration: 0 }
+                  : { duration: 0.72, delay: ECLIPSE_TIMING.slitDelay, ease: EASE_OUT }
+              }
+              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_32px_72px_-20px_rgba(6,16,42,0.75)] ring-[5px] ring-[var(--accent)] will-change-transform"
             >
               <HeroPortraitMedia
                 src={settings.portraitUrl}
                 alt={`Portrait of ${settings.displayName}`}
-                playVideo={isAwaken || skipped}
+                armed={armed}
                 skipped={skipped}
               />
 
-              {/* Eclipse dramatic silhouette shadow lifting off Ayo's face as he raises his head */}
-              {!isSettled && !reduce && (
+              {/* Eclipse dramatic silhouette shadow lifting off Ayo's face (pure opacity) */}
+              {!settled && !instant && (
                 <motion.span
                   aria-hidden
-                  initial={{ opacity: 0.58 }}
-                  animate={{ opacity: isSunrise ? 0 : isAwaken ? 0.14 : 0.58 }}
-                  transition={{ duration: 0.95, ease: EASE_OUT }}
+                  initial={{ opacity: 0.56 }}
+                  animate={
+                    armed
+                      ? { opacity: [0.56, 0.56, 0.14, 0] }
+                      : { opacity: 0.56 }
+                  }
+                  transition={{
+                    duration: 1.75,
+                    times: [0, 0.25, 0.65, 1],
+                    ease: EASE_OUT,
+                  }}
                   className="pointer-events-none absolute inset-0 rounded-[999px] bg-[#040A1E]"
                 />
               )}
 
+              {/* Pure GPU dual vertical shutter doors opening cleanly from a center cobalt slit (ZERO clip-path on video!) */}
+              {!settled && !instant && (
+                <>
+                  <motion.span
+                    aria-hidden
+                    initial={{ x: "0%" }}
+                    animate={armed ? { x: "-104%" } : { x: "0%" }}
+                    transition={{
+                      duration: ECLIPSE_TIMING.slitDuration,
+                      delay: ECLIPSE_TIMING.slitDelay,
+                      ease: EASE_OUT,
+                    }}
+                    className="pointer-events-none absolute inset-y-0 left-0 z-10 w-1/2 border-r-[1.5px] border-[#82B6FF] bg-[#040A1E] will-change-transform"
+                  />
+                  <motion.span
+                    aria-hidden
+                    initial={{ x: "0%" }}
+                    animate={armed ? { x: "104%" } : { x: "0%" }}
+                    transition={{
+                      duration: ECLIPSE_TIMING.slitDuration,
+                      delay: ECLIPSE_TIMING.slitDelay,
+                      ease: EASE_OUT,
+                    }}
+                    className="pointer-events-none absolute inset-y-0 right-0 z-10 w-1/2 border-l-[1.5px] border-[#82B6FF] bg-[#040A1E] will-change-transform"
+                  />
+                  {/* Luminous sapphire eclipse rim overlay fading cleanly via opacity only */}
+                  <motion.span
+                    aria-hidden
+                    initial={{ opacity: 0.95 }}
+                    animate={
+                      armed ? { opacity: [0.95, 0.95, 0] } : { opacity: 0.95 }
+                    }
+                    transition={{
+                      duration: 1.95,
+                      times: [0, 0.8, 1],
+                      ease: EASE_OUT,
+                    }}
+                    className="pointer-events-none absolute inset-0 z-20 rounded-[999px] ring-[3px] ring-inset ring-[#7BB2FF]"
+                  />
+                </>
+              )}
+
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/24"
+                className="pointer-events-none absolute inset-0 z-20 rounded-[999px] ring-1 ring-inset ring-white/24"
               />
             </motion.div>
           </motion.div>
@@ -756,9 +874,17 @@ function Hero({
 
       {/* Centered Intro Copy + Split-Ticket CTA */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 16 }}
-        animate={isSunrise || reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-        transition={{ duration: 0.72, delay: isSunrise && !skipped ? 0.36 : 0, ease: EASE_OUT }}
+        initial={instant ? false : { opacity: 0, y: 16 }}
+        animate={armed || instant ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+        transition={
+          instant
+            ? { duration: 0 }
+            : {
+                duration: 0.65,
+                delay: ECLIPSE_TIMING.uiRevealDelay + 0.08,
+                ease: EASE_OUT,
+              }
+        }
         className={`relative z-20 mx-auto flex flex-col items-center pb-9 pt-6 text-center md:pb-11 md:pt-5 ${GUTTER}`}
       >
         <p className="max-w-[44ch] text-[0.98rem] leading-relaxed text-white/90 md:text-[1.0625rem]">
@@ -775,7 +901,7 @@ function Hero({
       </motion.div>
 
       {/* Eclipse awakening caption & discreet Skip pill */}
-      <EclipseIntroChrome phase={phase} onSkip={skip} />
+      <EclipseIntroChrome armed={armed} settled={settled} onSkip={skip} />
     </section>
   );
 }

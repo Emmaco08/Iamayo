@@ -113,6 +113,7 @@ export function ScrollProgressBar() {
 
 /* ------------------------------------------------------------------ */
 /* Living GPU-Composited Cobalt Atmospheric Gradient Stage             */
+/* Pure smooth multi-stop radial gradients (ZERO GPU blur shaders!)    */
 /* ------------------------------------------------------------------ */
 
 export function AmbientGradientStage({
@@ -127,11 +128,11 @@ export function AmbientGradientStage({
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         {/* Top-left bright sapphire studio sweep */}
-        <div className="ambient-orb-a absolute -left-[12%] -top-[18%] h-[42rem] w-[42rem] rounded-full bg-[radial-gradient(circle,rgba(122,172,255,0.42)_0%,rgba(53,110,255,0.16)_46%,transparent_72%)] blur-3xl" />
+        <div className="ambient-orb-a absolute -left-[16%] -top-[22%] h-[46rem] w-[46rem] rounded-full bg-[radial-gradient(circle,rgba(128,178,255,0.4)_0%,rgba(60,118,255,0.18)_34%,rgba(20,70,240,0.04)_62%,transparent_76%)]" />
         {/* Bottom-right deep royal abyss contrast */}
-        <div className="ambient-orb-b absolute -bottom-[24%] -right-[14%] h-[46rem] w-[46rem] rounded-full bg-[radial-gradient(circle,rgba(5,18,74,0.68)_0%,rgba(10,36,148,0.28)_50%,transparent_74%)] blur-3xl" />
+        <div className="ambient-orb-b absolute -bottom-[28%] -right-[18%] h-[50rem] w-[50rem] rounded-full bg-[radial-gradient(circle,rgba(5,18,74,0.62)_0%,rgba(9,32,132,0.28)_38%,rgba(12,42,165,0.06)_64%,transparent_78%)]" />
         {/* Center portrait halo crown */}
-        <div className="ambient-orb-c absolute left-1/2 top-[44%] h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.22)_0%,rgba(116,164,255,0.08)_45%,transparent_72%)] blur-2xl" />
+        <div className="ambient-orb-c absolute left-1/2 top-[44%] h-[38rem] w-[38rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.2)_0%,rgba(126,174,255,0.08)_38%,transparent_72%)]" />
         <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#06102A]/35 to-transparent" />
       </div>
     );
@@ -143,9 +144,9 @@ export function AmbientGradientStage({
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="ambient-orb-a absolute -right-[12%] -top-[18%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.38)_0%,rgba(20,70,240,0.08)_48%,transparent_70%)] blur-3xl" />
-        <div className="ambient-orb-b absolute -bottom-[20%] -left-[10%] h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(circle,rgba(91,135,255,0.26)_0%,rgba(20,70,240,0.06)_50%,transparent_72%)] blur-3xl" />
-        <div className="ambient-orb-c absolute left-[42%] top-[35%] h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(45,105,255,0.16)_0%,transparent_68%)] blur-3xl" />
+        <div className="ambient-orb-a absolute -right-[16%] -top-[22%] h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.34)_0%,rgba(20,70,240,0.12)_36%,rgba(20,70,240,0.02)_62%,transparent_76%)]" />
+        <div className="ambient-orb-b absolute -bottom-[24%] -left-[14%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(91,135,255,0.24)_0%,rgba(20,70,240,0.08)_38%,transparent_74%)]" />
+        <div className="ambient-orb-c absolute left-[42%] top-[35%] h-[32rem] w-[32rem] rounded-full bg-[radial-gradient(circle,rgba(45,105,255,0.14)_0%,rgba(20,70,240,0.04)_44%,transparent_72%)]" />
       </div>
     );
   }
@@ -156,8 +157,8 @@ export function AmbientGradientStage({
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="ambient-orb-a absolute -right-[18%] -top-[14%] h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.36)_0%,rgba(20,70,240,0.08)_46%,transparent_72%)] blur-3xl" />
-        <div className="ambient-orb-b absolute -bottom-[18%] -left-[14%] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(82,132,255,0.22)_0%,transparent_70%)] blur-3xl" />
+        <div className="ambient-orb-a absolute -right-[20%] -top-[18%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.34)_0%,rgba(20,70,240,0.1)_38%,transparent_74%)]" />
+        <div className="ambient-orb-b absolute -bottom-[22%] -left-[16%] h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,rgba(82,132,255,0.22)_0%,rgba(20,70,240,0.05)_40%,transparent_74%)]" />
       </div>
     );
   }
@@ -168,15 +169,15 @@ export function AmbientGradientStage({
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <div className="ambient-orb-a absolute -left-[12%] -top-[12%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(120,168,255,0.28)_0%,rgba(20,70,240,0.08)_50%,transparent_72%)] blur-3xl" />
-      <div className="ambient-orb-b absolute -right-[10%] top-[28%] h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,rgba(5,16,56,0.52)_0%,transparent_72%)] blur-3xl" />
-      <div className="ambient-orb-c absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_58%_at_50%_100%,rgba(91,135,255,0.34)_0%,rgba(6,16,42,0)_76%)]" />
+      <div className="ambient-orb-a absolute -left-[16%] -top-[16%] h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(circle,rgba(120,168,255,0.26)_0%,rgba(20,70,240,0.08)_40%,transparent_74%)]" />
+      <div className="ambient-orb-b absolute -right-[14%] top-[24%] h-[42rem] w-[42rem] rounded-full bg-[radial-gradient(circle,rgba(5,16,56,0.48)_0%,rgba(6,16,42,0.14)_44%,transparent_74%)]" />
+      <div className="ambient-orb-c absolute inset-x-0 bottom-0 h-[44%] bg-[radial-gradient(65%_58%_at_50%_100%,rgba(91,135,255,0.32)_0%,rgba(6,16,42,0)_76%)]" />
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Scroll-Velocity Reactive Kinetic Marquee                            */
+/* Scroll-Velocity Reactive Kinetic Marquee (paused when offscreen!)   */
 /* ------------------------------------------------------------------ */
 
 export function VelocityMarquee({
@@ -184,6 +185,8 @@ export function VelocityMarquee({
 }: {
   words: string[];
 }) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { margin: "120px 0px 120px 0px" });
   const reduce = useReducedMotion();
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
@@ -197,7 +200,7 @@ export function VelocityMarquee({
   const hoveredRef = useRef(false);
 
   useAnimationFrame((_, delta) => {
-    if (reduce || hoveredRef.current) return;
+    if (reduce || hoveredRef.current || !inView) return;
     const vf = velocityFactor.get();
     if (vf < -0.15) directionRef.current = 1;
     else if (vf > 0.15) directionRef.current = -1;
@@ -228,6 +231,7 @@ export function VelocityMarquee({
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Focus areas"
       onPointerEnter={() => {
         hoveredRef.current = true;
