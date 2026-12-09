@@ -127,7 +127,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           persistAndApply();
           window.setTimeout(() => {
             document.documentElement.classList.remove("theme-crossfade");
-          }, 460);
+          }, 560);
         } else {
           persistAndApply();
         }
@@ -160,24 +160,49 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       transition.ready
         .then(() => {
           document.documentElement.animate(
+            [
+              {
+                clipPath: `circle(0px at ${x}px ${y}px)`,
+                opacity: 0.62,
+                offset: 0,
+              },
+              {
+                clipPath: `circle(${Math.round(endRadius * 0.24)}px at ${x}px ${y}px)`,
+                opacity: 1,
+                offset: 0.22,
+              },
+              {
+                clipPath: `circle(${endRadius}px at ${x}px ${y}px)`,
+                opacity: 1,
+                offset: 1,
+              },
+            ],
             {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${endRadius}px at ${x}px ${y}px)`,
-              ],
-            },
-            {
-              duration: 620,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              duration: 760,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
               pseudoElement: "::view-transition-new(root)",
+            }
+          );
+
+          document.documentElement.animate(
+            [
+              { opacity: 1 },
+              { opacity: 0.9 },
+            ],
+            {
+              duration: 760,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+              pseudoElement: "::view-transition-old(root)",
             }
           );
         })
         .catch(() => {});
 
-      transition.finished.finally(() => {
-        delete document.documentElement.dataset.themeTransition;
-      });
+      transition.finished
+        .catch(() => {})
+        .finally(() => {
+          delete document.documentElement.dataset.themeTransition;
+        });
     },
     [theme]
   );

@@ -814,3 +814,116 @@ export async function resetPortfolioToDefaults(): Promise<PortfolioData> {
 
   return getPortfolioData(true);
 }
+
+export async function importPortfolioData(payload: {
+  settings: Omit<SiteSettings, "id" | "updatedAt">;
+  skills: Array<{
+    title: string;
+    description: string;
+    percentage: number;
+    sortOrder?: number;
+    visible?: boolean;
+  }>;
+  projects: Array<{
+    name: string;
+    role: string;
+    category: string;
+    url: string;
+    imageUrl: string;
+    accentColor: string;
+    sortOrder?: number;
+    visible?: boolean;
+  }>;
+  experiences: Array<{
+    role: string;
+    company: string;
+    companyUrl: string;
+    period: string;
+    description: string;
+    sortOrder?: number;
+    visible?: boolean;
+  }>;
+  metrics: Array<{
+    value: string;
+    label: string;
+    sortOrder?: number;
+    visible?: boolean;
+  }>;
+  testimonials: Array<{
+    authorName: string;
+    authorRole: string;
+    authorUrl: string;
+    quote: string;
+    sortOrder?: number;
+    visible?: boolean;
+  }>;
+}): Promise<PortfolioData> {
+  await ensureDatabaseInitialized();
+  const sql = getSql();
+  await sql`DELETE FROM skills`;
+  await sql`DELETE FROM projects`;
+  await sql`DELETE FROM experiences`;
+  await sql`DELETE FROM metrics`;
+  await sql`DELETE FROM testimonials`;
+
+  await updateSiteSettings(payload.settings);
+
+  for (let i = 0; i < payload.skills.length; i++) {
+    const item = payload.skills[i];
+    await createSkill({
+      title: item.title,
+      description: item.description,
+      percentage: item.percentage,
+      sortOrder: item.sortOrder ?? i,
+      visible: item.visible ?? true,
+    });
+  }
+  for (let i = 0; i < payload.projects.length; i++) {
+    const item = payload.projects[i];
+    await createProject({
+      name: item.name,
+      role: item.role,
+      category: item.category,
+      url: item.url,
+      imageUrl: item.imageUrl,
+      accentColor: item.accentColor,
+      sortOrder: item.sortOrder ?? i,
+      visible: item.visible ?? true,
+    });
+  }
+  for (let i = 0; i < payload.experiences.length; i++) {
+    const item = payload.experiences[i];
+    await createExperience({
+      role: item.role,
+      company: item.company,
+      companyUrl: item.companyUrl,
+      period: item.period,
+      description: item.description,
+      sortOrder: item.sortOrder ?? i,
+      visible: item.visible ?? true,
+    });
+  }
+  for (let i = 0; i < payload.metrics.length; i++) {
+    const item = payload.metrics[i];
+    await createMetric({
+      value: item.value,
+      label: item.label,
+      sortOrder: item.sortOrder ?? i,
+      visible: item.visible ?? true,
+    });
+  }
+  for (let i = 0; i < payload.testimonials.length; i++) {
+    const item = payload.testimonials[i];
+    await createTestimonial({
+      authorName: item.authorName,
+      authorRole: item.authorRole,
+      authorUrl: item.authorUrl,
+      quote: item.quote,
+      sortOrder: item.sortOrder ?? i,
+      visible: item.visible ?? true,
+    });
+  }
+
+  return getPortfolioData(true);
+}
+

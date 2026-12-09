@@ -67,11 +67,7 @@ export function MediaUploader({
       onChange(result.dataUrl);
       setUrlDraft("");
       setMetaText(
-        [
-          result.kind.toUpperCase(),
-          result.dimensions,
-          result.sizeLabel,
-        ]
+        [result.kind.toUpperCase(), result.dimensions, result.sizeLabel]
           .filter(Boolean)
           .join(" · ")
       );
@@ -97,6 +93,21 @@ export function MediaUploader({
     }
   }
 
+  function handlePaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.kind === "file") {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          void handleFile(file);
+          return;
+        }
+      }
+    }
+  }
+
   function applyUrl() {
     const trimmed = urlDraft.trim();
     if (!trimmed) {
@@ -110,16 +121,18 @@ export function MediaUploader({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" onPaste={handlePaste}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold text-[#06102A]">{label}</p>
+          <p className="text-xs font-semibold text-[var(--ink)]">{label}</p>
           {description && (
-            <p className="mt-0.5 text-xs text-[#5B6B8C]">{description}</p>
+            <p className="mt-0.5 text-xs text-[var(--ink-mute)]">
+              {description}
+            </p>
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1446F0]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)]">
             {isVideo ? (
               <>
                 <Film className="size-3" />
@@ -138,14 +151,14 @@ export function MediaUploader({
             )}
           </span>
           {metaText && (
-            <span className="text-[11px] font-medium text-[#5B6B8C]">
+            <span className="text-[11px] font-medium text-[var(--ink-mute)]">
               {metaText}
             </span>
           )}
         </div>
       </div>
 
-      {/* Preview + Drag-and-Drop Zone */}
+      {/* Preview + Drag-and-Drop / Clipboard-Paste Zone */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -156,14 +169,14 @@ export function MediaUploader({
         className={cn(
           "flex flex-col gap-4 rounded-xl border-2 border-dashed p-4 transition-colors sm:flex-row sm:items-center",
           dragging
-            ? "border-[#1446F0] bg-[#EEF3FF]"
-            : "border-[#D5E0F5] bg-[#F8FAFF] hover:border-[#9EB7F5]"
+            ? "border-[var(--accent)] bg-[var(--accent)]/10"
+            : "border-[var(--line)] bg-[var(--paper)] hover:border-[var(--accent-ink)]/55"
         )}
       >
         {/* Live Media Thumbnail */}
         <div
           className={cn(
-            "relative shrink-0 overflow-hidden bg-[#06102A] shadow-sm ring-1 ring-[#06102A]/10",
+            "relative shrink-0 overflow-hidden bg-[#06102A] shadow-sm ring-1 ring-[var(--line)]",
             aspect === "portrait"
               ? "mx-auto aspect-[0.76] w-24 rounded-full sm:mx-0"
               : "aspect-[16/10] w-full rounded-lg sm:w-44"
@@ -187,7 +200,7 @@ export function MediaUploader({
             />
           )}
           {processing && (
-            <div className="absolute inset-0 grid place-items-center bg-[#06102A]/65 text-xs font-semibold text-white backdrop-blur-xs">
+            <div className="absolute inset-0 grid place-items-center bg-[#06102A]/70 text-xs font-semibold text-white backdrop-blur-xs">
               Optimizing…
             </div>
           )}
@@ -196,15 +209,15 @@ export function MediaUploader({
         {/* Upload Actions */}
         <div className="flex-1 space-y-2.5">
           <div>
-            <p className="text-sm font-semibold text-[#06102A]">
+            <p className="text-sm font-semibold text-[var(--ink)]">
               {dragging
                 ? "Drop file to upload"
-                : "Drag & drop or choose a file"}
+                : "Drag & drop, paste, or choose a file"}
             </p>
-            <p className="mt-0.5 text-xs text-[#5B6B8C]">
+            <p className="mt-0.5 text-xs text-[var(--ink-mute)]">
               {allowVideoOrGif
-                ? "Supports JPG, PNG, WebP (auto-compressed), animated GIF, or MP4/WebM clip (up to 3 MB, or paste any URL)."
-                : "Supports JPG, PNG, WebP (auto-optimized to WebP/JPEG), or animated GIF (up to 3 MB)."}
+                ? "JPG, PNG, WebP (auto-compressed), animated GIF, or MP4/WebM clip (up to 3 MB, or paste URL)."
+                : "JPG, PNG, WebP (auto-optimized), or animated GIF (up to 3 MB, or paste directly)."}
             </p>
           </div>
 
@@ -235,7 +248,7 @@ export function MediaUploader({
                 setUrlDraft(isDataUrl ? "" : value);
                 setShowUrlField((s) => !s);
               }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#D5E0F5] bg-white px-3 text-xs font-semibold text-[#06102A] transition-colors hover:border-[#1446F0] hover:text-[#1446F0]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent-ink)] hover:text-[var(--accent-ink)]"
             >
               <Link2 className="size-3.5" />
               <span>Paste URL</span>
@@ -249,7 +262,7 @@ export function MediaUploader({
                   setMetaText(null);
                   toast.success("Restored default artwork — save to publish");
                 }}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-[#5B6B8C] transition-colors hover:bg-[#EEF3FF] hover:text-[#06102A]"
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-[var(--ink-mute)] transition-colors hover:bg-[var(--card)] hover:text-[var(--ink)]"
               >
                 <RotateCcw className="size-3.5" />
                 <span>Default</span>
@@ -258,7 +271,7 @@ export function MediaUploader({
           </div>
 
           {isDataUrl && (
-            <p className="text-[11px] font-medium text-[#1446F0]">
+            <p className="text-[11px] font-medium text-[var(--accent-ink)]">
               Stored directly in Neon CMS database
             </p>
           )}
@@ -272,13 +285,19 @@ export function MediaUploader({
             type="text"
             value={urlDraft}
             onChange={(e) => setUrlDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                applyUrl();
+              }
+            }}
             placeholder="https://... or /images/..."
-            className="min-h-10 flex-1 rounded-lg border border-[#D5E0F5] bg-white px-3 text-sm text-[#06102A] placeholder:text-[#8A98B5] focus:border-[#1446F0] focus:outline-none"
+            className="min-h-10 flex-1 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-mute)] focus:border-[var(--accent)] focus:outline-none"
           />
           <button
             type="button"
             onClick={applyUrl}
-            className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[#06102A] px-3.5 text-xs font-semibold text-white hover:bg-[#1446F0]"
+            className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[#1446F0] px-3.5 text-xs font-semibold text-white hover:bg-[#0D36C4]"
           >
             <Check className="size-3.5" />
             <span>Apply</span>
@@ -289,7 +308,7 @@ export function MediaUploader({
       {/* Quick Presets Strip */}
       {presets.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-[#5B6B8C]">
+          <span className="text-[11px] font-medium text-[var(--ink-mute)]">
             Quick presets:
           </span>
           {presets.map((preset) => {
@@ -307,7 +326,7 @@ export function MediaUploader({
                   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
                   selected
                     ? "border-[#1446F0] bg-[#1446F0] text-white"
-                    : "border-[#D5E0F5] bg-white text-[#435274] hover:border-[#1446F0] hover:text-[#1446F0]"
+                    : "border-[var(--line)] bg-[var(--card)] text-[var(--ink-soft)] hover:border-[var(--accent-ink)] hover:text-[var(--accent-ink)]"
                 )}
               >
                 <span>{preset.label}</span>
@@ -317,7 +336,7 @@ export function MediaUploader({
                       "rounded-full px-1.5 py-0.2 text-[10px]",
                       selected
                         ? "bg-white/20 text-white"
-                        : "bg-[#EEF3FF] text-[#1446F0]"
+                        : "bg-[var(--accent)]/12 text-[var(--accent-ink)]"
                     )}
                   >
                     {preset.badge}

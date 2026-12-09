@@ -19,7 +19,6 @@ import {
 import {
   ArrowIcon,
   DiscordIcon,
-  EASE_IN_OUT,
   EASE_OUT,
   TelegramIcon,
   XIcon,
@@ -292,21 +291,32 @@ export function DockedNavBar({
 /* Dark Mode:  Deep Obsidian + Electric Sapphire Aurora Ribbons        */
 /* ================================================================== */
 
+const EASE_LIQUID_OPEN = [0.22, 1, 0.36, 1] as const;
+const EASE_LIQUID_CLOSE = [0.65, 0, 0.35, 1] as const;
+
 function MenuLivingGradientStage({
   isDark,
   hoverIndex,
   totalItems,
+  reduce,
 }: {
   isDark: boolean;
   hoverIndex: number;
   totalItems: number;
+  reduce: boolean;
 }) {
   const focusYPercent =
     totalItems > 1 ? 16 + (hoverIndex / (totalItems - 1)) * 64 : 45;
 
   return (
-    <div
+    <motion.div
       aria-hidden
+      initial={reduce ? false : { opacity: 0 }}
+      animate={{
+        opacity: 1,
+        transition: { duration: 0.44, delay: reduce ? 0 : 0.24, ease: EASE_OUT },
+      }}
+      exit={{ opacity: 0, transition: { duration: 0.12, ease: "easeOut" } }}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       {/* Base Theme Canvas Wash */}
@@ -318,50 +328,41 @@ function MenuLivingGradientStage({
         }`}
       />
 
-      {/* Off-axis Rotating Conic Sapphire Ribbon (center-masked -> zero pinch point) */}
-      <div
-        className={`menu-conic-sweep absolute left-[86%] top-[18%] h-[82rem] w-[82rem] rounded-full [mask-image:radial-gradient(circle,transparent_0%,transparent_18%,rgba(0,0,0,0.75)_44%,transparent_72%)] [-webkit-mask-image:radial-gradient(circle,transparent_0%,transparent_18%,rgba(0,0,0,0.75)_44%,transparent_72%)] ${
-          isDark
-            ? "opacity-75 bg-[conic-gradient(from_0deg,rgba(20,70,240,0)_0deg,rgba(56,122,255,0.48)_70deg,rgba(138,192,255,0.34)_130deg,rgba(20,70,240,0)_215deg,rgba(20,70,240,0.42)_295deg,rgba(20,70,240,0)_360deg)]"
-            : "opacity-80 bg-[conic-gradient(from_0deg,rgba(20,70,240,0)_0deg,rgba(20,70,240,0.16)_72deg,rgba(92,154,255,0.22)_135deg,rgba(20,70,240,0)_215deg,rgba(45,108,255,0.14)_295deg,rgba(20,70,240,0)_360deg)]"
-        }`}
-      />
-
       {/* Living Aurora Ribbon 1 — Top-Right Vivid Royal Cobalt */}
       <div
-        className={`menu-aurora-1 absolute -right-[12%] -top-[20%] h-[50rem] w-[50rem] rounded-full ${
+        className={`menu-aurora-1 absolute -right-[12%] -top-[20%] h-[46rem] w-[46rem] rounded-full ${
           isDark
-            ? "bg-[radial-gradient(circle,rgba(44,114,255,0.58)_0%,rgba(20,70,240,0.3)_34%,rgba(12,44,164,0.08)_58%,transparent_74%)]"
-            : "bg-[radial-gradient(circle,rgba(20,70,240,0.2)_0%,rgba(84,142,255,0.14)_36%,rgba(148,196,255,0.06)_58%,transparent_76%)]"
+            ? "bg-[radial-gradient(circle,rgba(44,114,255,0.56)_0%,rgba(20,70,240,0.28)_34%,rgba(12,44,164,0.08)_58%,transparent_74%)]"
+            : "bg-[radial-gradient(circle,rgba(20,70,240,0.18)_0%,rgba(84,142,255,0.13)_36%,rgba(148,196,255,0.05)_58%,transparent_76%)]"
         }`}
       />
 
       {/* Living Aurora Ribbon 2 — Bottom-Left Sky Sapphire Watercolor */}
       <div
-        className={`menu-aurora-2 absolute -bottom-[24%] -left-[12%] h-[46rem] w-[46rem] rounded-full ${
+        className={`menu-aurora-2 absolute -bottom-[24%] -left-[12%] h-[44rem] w-[44rem] rounded-full ${
           isDark
-            ? "bg-[radial-gradient(circle,rgba(122,182,255,0.38)_0%,rgba(34,98,255,0.22)_38%,rgba(16,50,168,0.06)_60%,transparent_76%)]"
-            : "bg-[radial-gradient(circle,rgba(116,174,255,0.28)_0%,rgba(20,70,240,0.1)_40%,transparent_74%)]"
+            ? "bg-[radial-gradient(circle,rgba(122,182,255,0.36)_0%,rgba(34,98,255,0.2)_38%,rgba(16,50,168,0.06)_60%,transparent_76%)]"
+            : "bg-[radial-gradient(circle,rgba(116,174,255,0.26)_0%,rgba(20,70,240,0.09)_40%,transparent_74%)]"
         }`}
       />
 
-      {/* Living Aurora Ribbon 3 — Center Ultramarine Breath */}
+      {/* Living Aurora Ribbon 3 — Center-Right Ultramarine Silk Wash (pure GPU radial, zero alpha mask!) */}
       <div
-        className={`menu-aurora-3 absolute left-[34%] top-[30%] h-[38rem] w-[38rem] rounded-full ${
+        className={`menu-aurora-3 absolute left-[38%] top-[24%] h-[40rem] w-[40rem] rounded-full ${
           isDark
-            ? "bg-[radial-gradient(circle,rgba(28,88,255,0.36)_0%,rgba(90,152,255,0.14)_42%,transparent_74%)]"
-            : "bg-[radial-gradient(circle,rgba(68,128,255,0.14)_0%,rgba(155,198,255,0.08)_44%,transparent_74%)]"
+            ? "bg-[radial-gradient(circle,rgba(48,112,255,0.34)_0%,rgba(90,152,255,0.14)_40%,transparent_72%)]"
+            : "bg-[radial-gradient(circle,rgba(68,128,255,0.15)_0%,rgba(155,198,255,0.08)_42%,transparent_72%)]"
         }`}
       />
 
       {/* Hover-Tracking Cobalt Glow Beam */}
       <motion.div
         animate={{ y: `${focusYPercent - 45}%` }}
-        transition={{ type: "spring", stiffness: 130, damping: 24, mass: 0.7 }}
+        transition={{ type: "spring", stiffness: 120, damping: 26, mass: 0.7 }}
         className={`absolute -left-[6%] top-[22%] h-[30rem] w-[38rem] rounded-full will-change-transform ${
           isDark
-            ? "bg-[radial-gradient(circle,rgba(104,164,255,0.32)_0%,rgba(20,70,240,0.14)_40%,transparent_70%)]"
-            : "bg-[radial-gradient(circle,rgba(20,70,240,0.14)_0%,rgba(96,154,255,0.07)_42%,transparent_70%)]"
+            ? "bg-[radial-gradient(circle,rgba(104,164,255,0.3)_0%,rgba(20,70,240,0.12)_40%,transparent_70%)]"
+            : "bg-[radial-gradient(circle,rgba(20,70,240,0.13)_0%,rgba(96,154,255,0.06)_42%,transparent_70%)]"
         }`}
       />
 
@@ -406,13 +407,13 @@ function MenuLivingGradientStage({
           strokeWidth="1.5"
         />
       </svg>
-    </div>
+    </motion.div>
   );
 }
 
 /* ================================================================== */
 /* Redesigned Editorial Gallery Full-Screen Menu Overlay               */
-/* - Pure GPU translate3d 5-column wave shutters (no scale stretching) */
+/* - Pure GPU translate3d 5-column liquid shutters (zero seam cracks)  */
 /* - Behind-the-curtain silent teleport when clicking any section      */
 /* - Borderless sculptural superscript typography + adaptive Light/Dark*/
 /* ================================================================== */
@@ -434,7 +435,7 @@ export function CinemaMenuOverlay({
   projects: ProjectItem[];
   metrics: PortfolioData["metrics"];
 }) {
-  const reduce = useReducedMotion();
+  const reduce = Boolean(useReducedMotion());
   const { theme, mounted } = useTheme();
   const isDark = mounted ? theme === "dark" : false;
 
@@ -526,7 +527,7 @@ export function CinemaMenuOverlay({
       setHoveredIdx(null);
       const focusTimer = window.setTimeout(() => {
         closeBtnRef.current?.focus({ preventScroll: true });
-      }, 260);
+      }, 280);
       const onKey = (e: KeyboardEvent) => {
         if (e.key === "Escape") onCloseRef.current();
       };
@@ -541,30 +542,30 @@ export function CinemaMenuOverlay({
     wasOpenRef.current = false;
 
     // Closing: if a destination section was clicked, teleport silently behind the solid Wave 1 shutter
-    // at 115ms (AFTER content fades out at 105ms, BEFORE Wave 1 starts peeling at 145ms) for butter-smooth unveil!
+    // at 145ms (AFTER content melts out at 140ms, BEFORE Wave 1 starts lifting at 175ms) for silk-smooth unveil!
     const dest = navigatingTargetRef.current;
     navigatingTargetRef.current = null;
     if (dest) {
       const jumpTimer = window.setTimeout(() => {
         jumpToTargetInstant(dest);
-      }, reduce ? 0 : 115);
+      }, reduce ? 0 : 145);
       const unlockTimer = window.setTimeout(() => {
         setScrollLocked(false);
-      }, reduce ? 40 : 580);
+      }, reduce ? 40 : 700);
       return () => {
         window.clearTimeout(jumpTimer);
         window.clearTimeout(unlockTimer);
       };
     }
 
-    // Plain Close / Escape: keep scroll locked until curtain finishes lifting so zero layout jump occurs
+    // Plain Close / Escape: keep scroll locked until shutters finish lifting so zero layout jump occurs
     const unlockTimer = window.setTimeout(() => {
       setScrollLocked(false);
       if (prevFocusedRef.current) {
         prevFocusedRef.current.focus({ preventScroll: true });
         prevFocusedRef.current = null;
       }
-    }, reduce ? 0 : 560);
+    }, reduce ? 0 : 680);
     return () => window.clearTimeout(unlockTimer);
   }, [open, reduce]);
 
@@ -586,13 +587,13 @@ export function CinemaMenuOverlay({
           aria-label="Site navigation menu"
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 1, transition: { duration: reduce ? 0.16 : 0.62 } }}
+          exit={{ opacity: 1, transition: { duration: reduce ? 0.16 : 0.75 } }}
           className="fixed inset-0 z-[60] overflow-hidden overscroll-contain"
         >
           {/* WAVE 1: 5 Pure GPU translate3d Electric Cobalt Liquid Shutter Ribbons */}
           <div
             aria-hidden
-            className="pointer-events-none fixed inset-0 grid grid-cols-3 md:grid-cols-5"
+            className="pointer-events-none fixed inset-0 grid grid-cols-3 md:grid-cols-5 [contain:strict]"
           >
             {SHUTTER_COLUMNS.map((col) => (
               <motion.span
@@ -604,9 +605,9 @@ export function CinemaMenuOverlay({
                     : {
                         y: "0%",
                         transition: {
-                          duration: 0.54,
-                          delay: col * 0.036,
-                          ease: EASE_IN_OUT,
+                          duration: 0.56,
+                          delay: col * 0.028,
+                          ease: EASE_LIQUID_OPEN,
                         },
                       }
                 }
@@ -616,13 +617,13 @@ export function CinemaMenuOverlay({
                     : {
                         y: "-102%",
                         transition: {
-                          duration: 0.36,
-                          delay: 0.145 + (4 - col) * 0.024,
-                          ease: EASE_IN_OUT,
+                          duration: 0.46,
+                          delay: 0.175 + (4 - col) * 0.024,
+                          ease: EASE_LIQUID_CLOSE,
                         },
                       }
                 }
-                className={`h-full w-full bg-gradient-to-b from-[#0C31C2] via-[#1446F0] to-[#4F8CFF] will-change-transform ${
+                className={`-ml-px h-full w-[calc(100%+1px)] bg-gradient-to-b from-[#0C31C2] via-[#1446F0] to-[#4F8CFF] will-change-transform [backface-visibility:hidden] ${
                   col >= 3 ? "hidden md:block" : "block"
                 }`}
               />
@@ -632,7 +633,7 @@ export function CinemaMenuOverlay({
           {/* WAVE 2: 5 Pure GPU translate3d Theme-Matched Canvas Shutter Ribbons (trailing Cobalt wave) */}
           <div
             aria-hidden
-            className="pointer-events-none fixed inset-0 grid grid-cols-3 md:grid-cols-5"
+            className="pointer-events-none fixed inset-0 grid grid-cols-3 md:grid-cols-5 [contain:strict]"
           >
             {SHUTTER_COLUMNS.map((col) => (
               <motion.span
@@ -644,9 +645,9 @@ export function CinemaMenuOverlay({
                     : {
                         y: "0%",
                         transition: {
-                          duration: 0.54,
-                          delay: 0.07 + col * 0.036,
-                          ease: EASE_IN_OUT,
+                          duration: 0.56,
+                          delay: 0.055 + col * 0.028,
+                          ease: EASE_LIQUID_OPEN,
                         },
                       }
                 }
@@ -656,13 +657,13 @@ export function CinemaMenuOverlay({
                     : {
                         y: "-102%",
                         transition: {
-                          duration: 0.34,
-                          delay: 0.09 + (4 - col) * 0.024,
-                          ease: EASE_IN_OUT,
+                          duration: 0.44,
+                          delay: 0.115 + (4 - col) * 0.024,
+                          ease: EASE_LIQUID_CLOSE,
                         },
                       }
                 }
-                className={`h-full w-full ${canvasRibbonBg} will-change-transform ${
+                className={`-ml-px h-full w-[calc(100%+1px)] ${canvasRibbonBg} will-change-transform [backface-visibility:hidden] ${
                   col >= 3 ? "hidden md:block" : "block"
                 }`}
               />
@@ -675,24 +676,26 @@ export function CinemaMenuOverlay({
             animate={{
               opacity: 1,
               transition: {
-                duration: 0.3,
-                delay: reduce ? 0 : 0.28,
+                duration: 0.34,
+                delay: reduce ? 0 : 0.22,
                 ease: EASE_OUT,
               },
             }}
             exit={{
               opacity: 0,
-              transition: { duration: 0.11, ease: "easeIn" },
+              y: reduce ? 0 : -10,
+              transition: { duration: 0.14, ease: [0.4, 0, 1, 1] },
             }}
             className={`relative z-10 flex h-dvh w-full flex-col overflow-y-auto overscroll-contain ${
               isDark ? "text-white" : "text-[#06102A]"
             }`}
           >
-            {/* Living Adaptive Multi-Layer Mesh Gradients */}
+            {/* Living Adaptive Multi-Layer Mesh Gradients (fades in smoothly after shutters settle) */}
             <MenuLivingGradientStage
               isDark={isDark}
               hoverIndex={previewIdx}
               totalItems={items.length}
+              reduce={reduce}
             />
 
             {/* Top Editorial Studio Header Bar */}
@@ -855,15 +858,12 @@ export function CinemaMenuOverlay({
 
                             <span className="inline-block overflow-hidden pr-3 pb-0.5">
                               <motion.span
-                                initial={
-                                  reduce ? false : { y: "115%", rotate: 2 }
-                                }
+                                initial={reduce ? false : { y: "106%" }}
                                 animate={{
                                   y: "0%",
-                                  rotate: 0,
                                   transition: {
-                                    duration: 0.5,
-                                    delay: reduce ? 0 : 0.31 + i * 0.045,
+                                    duration: 0.48,
+                                    delay: reduce ? 0 : 0.27 + i * 0.036,
                                     ease: EASE_OUT,
                                   },
                                 }}
@@ -871,12 +871,13 @@ export function CinemaMenuOverlay({
                                   reduce
                                     ? { opacity: 0 }
                                     : {
-                                        y: "-115%",
+                                        y: "-45%",
+                                        opacity: 0,
                                         transition: {
-                                          duration: 0.11,
+                                          duration: 0.13,
                                           delay:
-                                            (items.length - 1 - i) * 0.012,
-                                          ease: "easeIn",
+                                            (items.length - 1 - i) * 0.01,
+                                          ease: [0.4, 0, 1, 1],
                                         },
                                       }
                                 }

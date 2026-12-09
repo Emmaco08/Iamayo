@@ -35,9 +35,16 @@ const useIsoLayoutEffect =
 
 let lenisInstance: Lenis | null = null;
 
+const EXPO_OUT_EASING = (t: number) =>
+  t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+
 export function scrollToTarget(target: string | number) {
   if (lenisInstance) {
-    lenisInstance.scrollTo(target as never, { duration: 1.25, offset: -16 });
+    lenisInstance.scrollTo(target as never, {
+      duration: 1.35,
+      offset: -16,
+      easing: EXPO_OUT_EASING,
+    });
     return;
   }
   if (typeof target === "number") {
@@ -92,16 +99,14 @@ export function SmoothScroll() {
   const reduce = useReducedMotion();
   useEffect(() => {
     if (reduce) return;
-    const isTouchOnly =
-      typeof window !== "undefined" &&
-      window.matchMedia("(pointer: coarse)").matches &&
-      !window.matchMedia("(hover: hover)").matches;
-    if (isTouchOnly) return;
 
     const lenis = new Lenis({
-      lerp: 0.11,
+      lerp: 0.075,
+      wheelMultiplier: 0.88,
+      touchMultiplier: 1.15,
       smoothWheel: true,
       syncTouch: false,
+      autoResize: true,
     });
     lenisInstance = lenis;
     let raf = 0;
@@ -145,7 +150,7 @@ export function ScrollProgressBar() {
 
 /* ------------------------------------------------------------------ */
 /* Living GPU-Composited Cobalt Atmospheric Gradient Stage             */
-/* Pure smooth multi-stop radial gradients (ZERO GPU blur shaders!)    */
+/* Pure smooth multi-stop radial gradients (paused when offscreen!)    */
 /* ------------------------------------------------------------------ */
 
 export function AmbientGradientStage({
@@ -153,11 +158,16 @@ export function AmbientGradientStage({
 }: {
   variant?: "hero" | "midnight" | "twilight" | "menu";
 }) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(stageRef, { margin: "180px 0px 180px 0px" });
+  const pauseCls = inView ? "" : "stage-paused";
+
   if (variant === "hero") {
     return (
       <div
+        ref={stageRef}
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className={`pointer-events-none absolute inset-0 overflow-hidden ${pauseCls}`}
       >
         {/* Top-left bright sapphire studio sweep */}
         <div className="ambient-orb-a absolute -left-[16%] -top-[22%] h-[46rem] w-[46rem] rounded-full bg-[radial-gradient(circle,rgba(128,178,255,0.4)_0%,rgba(60,118,255,0.18)_34%,rgba(20,70,240,0.04)_62%,transparent_76%)]" />
@@ -173,8 +183,9 @@ export function AmbientGradientStage({
   if (variant === "midnight") {
     return (
       <div
+        ref={stageRef}
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className={`pointer-events-none absolute inset-0 overflow-hidden ${pauseCls}`}
       >
         <div className="ambient-orb-a absolute -right-[16%] -top-[22%] h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.34)_0%,rgba(20,70,240,0.12)_36%,rgba(20,70,240,0.02)_62%,transparent_76%)]" />
         <div className="ambient-orb-b absolute -bottom-[24%] -left-[14%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(91,135,255,0.24)_0%,rgba(20,70,240,0.08)_38%,transparent_74%)]" />
@@ -186,8 +197,9 @@ export function AmbientGradientStage({
   if (variant === "menu") {
     return (
       <div
+        ref={stageRef}
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className={`pointer-events-none absolute inset-0 overflow-hidden ${pauseCls}`}
       >
         <div className="ambient-orb-a absolute -right-[20%] -top-[18%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(20,70,240,0.34)_0%,rgba(20,70,240,0.1)_38%,transparent_74%)]" />
         <div className="ambient-orb-b absolute -bottom-[22%] -left-[16%] h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,rgba(82,132,255,0.22)_0%,rgba(20,70,240,0.05)_40%,transparent_74%)]" />
@@ -198,8 +210,9 @@ export function AmbientGradientStage({
   // twilight (Contact + Footer)
   return (
     <div
+      ref={stageRef}
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${pauseCls}`}
     >
       <div className="ambient-orb-a absolute -left-[16%] -top-[16%] h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(circle,rgba(120,168,255,0.26)_0%,rgba(20,70,240,0.08)_40%,transparent_74%)]" />
       <div className="ambient-orb-b absolute -right-[14%] top-[24%] h-[42rem] w-[42rem] rounded-full bg-[radial-gradient(circle,rgba(5,16,56,0.48)_0%,rgba(6,16,42,0.14)_44%,transparent_74%)]" />
@@ -533,17 +546,21 @@ export function ParallaxMedia({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], ["-7%", "7%"]);
+  const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
 
   return (
     <div ref={ref} className={`relative overflow-hidden ${className}`}>
-      <motion.img
-        src={src}
-        alt={alt}
-        decoding="async"
+      <motion.div
         style={reduce ? undefined : { y }}
-        className="size-full scale-[1.14] object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.2] will-change-transform"
-      />
+        className="size-full will-change-transform"
+      >
+        <img
+          src={src}
+          alt={alt}
+          decoding="async"
+          className="size-full scale-[1.14] object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.2]"
+        />
+      </motion.div>
     </div>
   );
 }
@@ -561,7 +578,7 @@ function ScrollWord({
   progress: MotionValue<number>;
   range: [number, number];
 }) {
-  const opacity = useTransform(progress, range, [0.16, 1]);
+  const opacity = useTransform(progress, range, [0.22, 1]);
   return (
     <span className="relative inline-block">
       <motion.span style={{ opacity }}>{word}</motion.span>

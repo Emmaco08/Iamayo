@@ -203,3 +203,13 @@ export const inquiryInputSchema = z.object({
   projectName: z.string().trim().max(120).optional().default(""),
   message: z.string().trim().min(10, "Please share a few details about your community").max(2000),
 });
+
+export const portfolioImportSchema = z.object({
+  settings: settingsUpdateSchema,
+  skills: z.array(skillInputSchema).max(30).default([]),
+  projects: z.array(projectInputSchema).max(40).default([]),
+  experiences: z.array(experienceInputSchema).max(40).default([]),
+  metrics: z.array(metricInputSchema).max(12).default([]),
+  testimonials: z.array(testimonialInputSchema).max(40).default([]),
+});
+

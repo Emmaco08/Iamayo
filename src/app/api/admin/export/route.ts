@@ -1,7 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { getPortfolioData, resetPortfolioToDefaults } from "@/lib/db";
+import {
+  getPortfolioData,
+  importPortfolioData,
+  resetPortfolioToDefaults,
+} from "@/lib/db";
+import { portfolioImportSchema } from "@/lib/types";
 
 export async function GET() {
   if (!(await getAdminSession())) {
@@ -27,5 +32,18 @@ export async function POST(request: Request) {
     revalidatePath("/");
     return NextResponse.json(data);
   }
+  if (body?.action === "import") {
+    const parsed = portfolioImportSchema.safeParse(body?.data);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid backup JSON structure", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+    const data = await importPortfolioData(parsed.data);
+    revalidatePath("/");
+    return NextResponse.json(data);
+  }
   return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
 }
+

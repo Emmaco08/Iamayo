@@ -1416,17 +1416,12 @@ function Reviews({
 }
 
 /* ================================================================== */
-/* Contact + Horizon-Cropped Giant Footer Wordmark (~65% visible!)     */
+/* Contact + Clean Studio Footer                                       */
 /* ================================================================== */
 
 function Contact({ settings }: { settings: Settings }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const footerRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: footerRef,
-    offset: ["start end", "end end"],
-  });
   const year = new Date().getFullYear();
 
   const socials = [
@@ -1634,17 +1629,14 @@ function Contact({ settings }: { settings: Settings }) {
         </div>
       </div>
 
-      {/* Footer with Horizon-Cropped Giant AYO (~65% visible rising out of bottom edge!) */}
-      <footer
-        ref={footerRef}
-        className="relative z-10 mt-[clamp(5rem,10vw,8.5rem)]"
-      >
+      {/* Clean Authoritative Studio Footer */}
+      <footer className="relative z-10 mt-[clamp(4.5rem,9vw,7.5rem)]">
         <div
-          className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/20 py-5 text-[0.92rem] text-white/80 ${GUTTER}`}
+          className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/18 py-7 text-[0.92rem] text-white/82 md:py-9 ${GUTTER}`}
         >
           <div className="flex items-center gap-4">
             <BrandWordmark label={settings.signatureText} inverted />
-            <span className="hidden sm:inline text-white/70">
+            <span className="hidden text-white/70 sm:inline">
               © {year} All rights reserved
             </span>
           </div>
@@ -1658,52 +1650,7 @@ function Contact({ settings }: { settings: Settings }) {
             <ArrowIcon className="size-4 -rotate-45 transition-transform duration-300 group-hover:-translate-y-1" />
           </button>
         </div>
-
-        <div className={`pt-4 ${GUTTER}`}>
-          <FooterWordmark
-            text={toWordmark(settings.displayName)}
-            progress={scrollYProgress}
-          />
-        </div>
       </footer>
     </section>
-  );
-}
-
-function FooterWordmark({
-  text,
-  progress,
-}: {
-  text: string;
-  progress: MotionValue<number>;
-}) {
-  // Emerges smoothly upward and rests sunk into the bottom edge (~60% of AYO letters visible)
-  const y = useTransform(progress, [0, 1], ["45%", "0%"]);
-  const reduce = useReducedMotion();
-  const { containerRef, textRef, ready, fontSize } = useFitText<
-    HTMLSpanElement,
-    HTMLDivElement
-  >([text]);
-
-  const clippedHeight = fontSize ? `${Math.round(fontSize * 0.48)}px` : undefined;
-
-  return (
-    <div
-      ref={containerRef}
-      style={{ height: clippedHeight }}
-      className="overflow-hidden leading-none"
-      aria-hidden
-    >
-      <motion.span
-        ref={textRef}
-        style={{
-          y: reduce ? 0 : y,
-          visibility: ready ? "visible" : "hidden",
-        }}
-        className="wordmark inline-block align-top whitespace-nowrap text-[30vw]"
-      >
-        {text}
-      </motion.span>
-    </div>
   );
 }

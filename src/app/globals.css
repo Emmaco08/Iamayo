@@ -97,15 +97,32 @@ html[data-theme-transition="ripple"]::view-transition-new(root) {
   z-index: 9999;
 }
 
+/* Pause background aurora loops during active theme ripple so 100% GPU bandwidth serves 120fps bloom */
+html[data-theme-transition="ripple"] .ambient-orb-a,
+html[data-theme-transition="ripple"] .ambient-orb-b,
+html[data-theme-transition="ripple"] .ambient-orb-c,
+html[data-theme-transition="ripple"] .menu-aurora-1,
+html[data-theme-transition="ripple"] .menu-aurora-2,
+html[data-theme-transition="ripple"] .menu-aurora-3,
+html[data-theme-transition="ripple"] .menu-orbital-ring,
+html[data-theme-transition="ripple"] .nav-rim-sheen,
+.stage-paused .ambient-orb-a,
+.stage-paused .ambient-orb-b,
+.stage-paused .ambient-orb-c {
+  animation-play-state: paused !important;
+}
+
 /* Graceful fallback smooth crossfade on browsers without View Transitions API */
 html.theme-crossfade,
 html.theme-crossfade *,
 html.theme-crossfade *::before,
 html.theme-crossfade *::after {
-  transition: background-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 360ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 360ms cubic-bezier(0.16, 1, 0.3, 1),
-    fill 360ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background-color 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    fill 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 460ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 html {
