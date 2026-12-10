@@ -24,6 +24,7 @@ import type { PortfolioData, ProjectItem } from "@/lib/types";
 import { isVideoMediaUrl } from "@/lib/image-upload";
 import { BrandWordmark } from "@/components/SignatureLogo";
 import {
+  ConveyorStackPrelude,
   ECLIPSE_TIMING,
   EclipseSunriseBackdrop,
   useEclipseIntro,
@@ -593,7 +594,7 @@ function Hero({
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const { armed, settled } = useEclipseIntro();
+  const { preludeArmed, preludeDone, armed, settled } = useEclipseIntro();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -632,18 +633,22 @@ function Hero({
   }
 
   return (
-    <section
-      ref={ref}
-      id="top"
-      data-hero-section
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className={`relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden text-white ${
-        settled ? "bg-[var(--hero-bg)]" : "bg-[#040A1E]"
-      }`}
-    >
-      {/* Concept 3 Single-Take 120fps Radial Cobalt Sunrise Backdrop */}
-      <EclipseSunriseBackdrop armed={armed} settled={settled} />
+    <>
+      {/* Style 1: The Conveyor Stack Prelude — dynamically hands off into Chrome Portrait Eclipse */}
+      <ConveyorStackPrelude armed={preludeArmed} done={preludeDone} />
+
+      <section
+        ref={ref}
+        id="top"
+        data-hero-section
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className={`relative flex min-h-[min(100svh,58rem)] flex-col justify-between overflow-hidden text-white ${
+          settled ? "bg-[var(--hero-bg)]" : "bg-[#040A1E]"
+        }`}
+      >
+        {/* Concept 3 Single-Take 120fps Radial Cobalt Sunrise Backdrop */}
+        <EclipseSunriseBackdrop armed={armed} settled={settled} />
 
       {/* Plane 1: Living Animated Atmospheric Cobalt Studio Gradient (mounts only once sunrise settles for zero intro GPU contention!) */}
       {settled && (
@@ -840,7 +845,8 @@ function Hero({
           </TicketButton>
         </div>
       </motion.div>
-    </section>
+      </section>
+    </>
   );
 }
 

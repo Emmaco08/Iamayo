@@ -148,7 +148,7 @@ export default function OpenGraphImage() {
         >
           <span>50K+ Community Members</span>
           <span>24/7 Discord &amp; Telegram Coverage</span>
-          <span style={{ color: "#FFFFFF" }}>iamayo.vercel.app</span>
+          <span style={{ color: "#FFFFFF" }}>ayoonchain.vercel.app</span>
         </div>
       </div>
     ),

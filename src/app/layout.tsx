@@ -18,7 +18,7 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
-const SITE_URL = "https://iamayo.vercel.app";
+const SITE_URL = "https://ayoonchain.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

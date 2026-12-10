@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin", "/api/", "/hero-lab"],
       },
     ],
-    sitemap: "https://iamayo.vercel.app/sitemap.xml",
-    host: "https://iamayo.vercel.app",
+    sitemap: "https://ayoonchain.vercel.app/sitemap.xml",
+    host: "https://ayoonchain.vercel.app",
   };
 }

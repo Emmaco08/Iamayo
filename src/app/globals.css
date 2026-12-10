@@ -21,6 +21,12 @@
   --crosshair-tick: rgba(6, 16, 42, 0.26);
   --scrollbar-thumb: #1446f0;
   --scrollbar-track: #f3f6fe;
+  --prelude-bg: #f5f7fc;
+  --prelude-ink: #0e152a;
+  --prelude-dim: rgba(14, 21, 42, 0.44);
+  --prelude-border: rgba(14, 21, 42, 0.88);
+  --prelude-accent: #1446f0;
+  --prelude-rail-fill: #f5f7fc;
   --header-height: 5.5rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
@@ -54,6 +60,12 @@
   --crosshair-tick: rgba(140, 178, 255, 0.42);
   --scrollbar-thumb: #4b85ff;
   --scrollbar-track: #091126;
+  --prelude-bg: #071026;
+  --prelude-ink: #f4f7ff;
+  --prelude-dim: rgba(154, 192, 255, 0.48);
+  --prelude-border: rgba(164, 198, 255, 0.64);
+  --prelude-accent: #5e97ff;
+  --prelude-rail-fill: #0b1736;
   color-scheme: dark;
 }
 
@@ -79,6 +91,12 @@
     --crosshair-tick: rgba(140, 178, 255, 0.42);
     --scrollbar-thumb: #4b85ff;
     --scrollbar-track: #091126;
+    --prelude-bg: #071026;
+    --prelude-ink: #f4f7ff;
+    --prelude-dim: rgba(154, 192, 255, 0.48);
+    --prelude-border: rgba(164, 198, 255, 0.64);
+    --prelude-accent: #5e97ff;
+    --prelude-rail-fill: #0b1736;
   }
 }
 
@@ -670,6 +688,41 @@ textarea {
 .menu-row-active .menu-row-ink-sweep {
   opacity: 1;
   transform: translate3d(0%, 0, 0);
+}
+
+/* ================================================================== */
+/* Style 1: The Conveyor Stack Prelude (Yanndo-Caliber Physical Type) */
+/* ================================================================== */
+
+.prelude-glyph {
+  display: block;
+  font-family: var(--font-display), var(--font-body), ui-sans-serif, system-ui,
+    sans-serif;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .prelude-glyph {
+    line-height: 0.74;
+  }
+}
+
+.prelude-glyph-wide {
+  font-variation-settings: "wdth" 108;
+}
+
+.conveyor-dot-track {
+  background-image: radial-gradient(
+    circle,
+    var(--prelude-dim) 1.15px,
+    transparent 1.4px
+  );
+  background-size: 9px 100%;
+  background-repeat: repeat-x;
+  background-position: 0 center;
 }
 
 @media (prefers-reduced-motion: reduce) {
