@@ -594,7 +594,14 @@ function Hero({
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const { preludeArmed, preludeDone, armed, settled } = useEclipseIntro();
+  const {
+    preludeArmed,
+    preludeDone,
+    armed,
+    settled,
+    handleEclipseStart,
+    handlePreludeDone,
+  } = useEclipseIntro();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -634,8 +641,13 @@ function Hero({
 
   return (
     <>
-      {/* Style 1: The Conveyor Stack Prelude — dynamically hands off into Chrome Portrait Eclipse */}
-      <ConveyorStackPrelude armed={preludeArmed} done={preludeDone} />
+      {/* Style 1: The Conveyor Stack Prelude (240Hz Rigid-Body Physics) -> Chrome Portrait Eclipse */}
+      <ConveyorStackPrelude
+        armed={preludeArmed}
+        done={preludeDone}
+        onEclipseStart={handleEclipseStart}
+        onPreludeDone={handlePreludeDone}
+      />
 
       <section
         ref={ref}

@@ -700,7 +700,7 @@ textarea {
     sans-serif;
   line-height: 1;
   text-box: trim-both cap alphabetic;
-  transform-origin: 50% 100%;
+  transform-origin: 50% 50%;
   will-change: transform, opacity;
 }
 
