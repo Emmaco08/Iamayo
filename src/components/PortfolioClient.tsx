@@ -712,7 +712,7 @@ function Hero({
           {settings.sinceYear ? ` · Since ${settings.sinceYear}` : ""}
         </motion.p>
 
-        <div className="relative mx-auto mt-5 w-full max-w-[66rem] pb-2 pt-[clamp(4.75rem,20vw,6.25rem)] md:mt-4 md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
+        <div className="relative -mx-1.5 mt-5 w-[calc(100%+0.75rem)] max-w-[66rem] pb-2 pt-[clamp(3.15rem,12.5vw,4.5rem)] md:mx-auto md:mt-4 md:w-full md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
           {/* Plane 2: Wireframe -> Solid Rising Monumental Wordmark (100% GPU transforms) */}
           <motion.div
             style={reduce ? undefined : { x: planeMidX, y: planeMidY }}
@@ -737,7 +737,7 @@ function Hero({
                     x: planeFrontX,
                   }
             }
-            className="absolute bottom-[4%] left-1/2 z-10 w-[clamp(8.5rem,35vw,10.75rem)] -translate-x-1/2 md:bottom-[5%] md:w-[clamp(12rem,17.5vw,16.5rem)]"
+            className="absolute bottom-[1%] left-1/2 z-10 w-[clamp(5.85rem,25.5vw,8.25rem)] -translate-x-1/2 md:bottom-[5%] md:w-[clamp(12rem,17.5vw,16.5rem)]"
           >
             <motion.div
               style={reduce ? undefined : { y: planeFrontY }}
@@ -752,7 +752,7 @@ function Hero({
                   ? { duration: 0 }
                   : { duration: 0.72, delay: ECLIPSE_TIMING.slitDelay, ease: EASE_OUT }
               }
-              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_32px_72px_-20px_rgba(6,16,42,0.75)] ring-[5px] ring-[var(--hero-bg)] will-change-transform"
+              className="relative aspect-[0.76] w-full overflow-hidden rounded-[999px] bg-[#0B1221] shadow-[0_32px_72px_-20px_rgba(6,16,42,0.75)] ring-[3.5px] ring-[var(--hero-bg)] will-change-transform md:ring-[5px]"
             >
               <HeroPortraitMedia
                 src={settings.portraitUrl}

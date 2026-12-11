@@ -32,17 +32,17 @@ export const PRELUDE_TIMING = {
   portfolioStart: 0.24,
   portfolioStagger: 0.092,
   shelfRelease: 1.56,
-  ayoonchainStart: 2.0,
-  ayoonchainStagger: 0.078,
-  welcomeStart: 2.76,
-  welcomeStagger: 0.07,
-  sweepStart: 4.54,
+  ayoonchainStart: 1.98,
+  ayoonchainStagger: 0.068,
+  welcomeStart: 2.86,
+  welcomeStagger: 0.068,
+  sweepStart: 4.66,
   sweepDuration: 0.58,
-  curtainStart: 4.7,
+  curtainStart: 4.82,
   curtainDuration: 0.42,
-  fadeOutStart: 5.12,
+  fadeOutStart: 5.24,
   fadeOutDuration: 0.22,
-  unmountAt: 5.38,
+  unmountAt: 5.5,
 } as const;
 
 /**
@@ -111,7 +111,7 @@ export function useEclipseIntro() {
         const fallbackTimer = window.setTimeout(() => {
           handleEclipseStart();
           setPreludeDone(true);
-        }, 7200);
+        }, 7600);
         timersRef.current.push(fallbackTimer);
       });
     });
@@ -163,6 +163,8 @@ const AYOONCHAIN_ITEMS = [
   { ch: "A", angle: 15, omega: 1.1, vx: -9, accent: false },
   { ch: "I", angle: -10, omega: -0.7, vx: 5, accent: false },
   { ch: "N", angle: 15, omega: 1.0, vx: -8, accent: false },
+  { ch: "’", angle: -10, omega: -0.65, vx: 4, accent: false },
+  { ch: "S", angle: 16, omega: 1.05, vx: -8, accent: false },
 ] as const;
 
 const WELCOME_ITEMS = [
@@ -532,10 +534,10 @@ export function ConveyorStackPrelude({
           )}
         </div>
 
-        {/* Tier 3: Monumental AYOONCHAIN blocks (AYO in Royal Cobalt!) */}
+        {/* Tier 3: Monumental AYOONCHAIN’S blocks (AYO in Royal Cobalt!) */}
         <div
           ref={tier3RowRef}
-          className="relative mb-[2px] flex origin-bottom items-end justify-center text-[clamp(2.25rem,7.6vw,5.65rem)] font-black tracking-[-0.025em] will-change-transform md:mb-[3px]"
+          className="relative mb-[2px] flex origin-bottom items-end justify-center text-[clamp(1.8rem,6.5vw,5.05rem)] font-black tracking-[-0.028em] will-change-transform md:mb-[3px]"
         >
           {AYOONCHAIN_ITEMS.map((item, idx) => (
             <span
@@ -559,7 +561,7 @@ export function ConveyorStackPrelude({
         <div
           ref={shelfRef}
           style={HIDDEN_STYLE}
-          className="relative mb-[2px] h-[11px] w-[86%] origin-center overflow-hidden rounded-full border border-[var(--prelude-border)] bg-[var(--prelude-rail-fill)] will-change-transform md:mb-[3px] md:h-[12px] md:w-[82%]"
+          className="relative mb-[2px] h-[11px] w-[90%] origin-center overflow-hidden rounded-full border border-[var(--prelude-border)] bg-[var(--prelude-rail-fill)] will-change-transform md:mb-[3px] md:h-[12px] md:w-[86%]"
         >
           <div
             ref={shelfDotsRef}
