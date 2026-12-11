@@ -712,7 +712,7 @@ function Hero({
           {settings.sinceYear ? ` · Since ${settings.sinceYear}` : ""}
         </motion.p>
 
-        <div className="relative -mx-1.5 mt-5 w-[calc(100%+0.75rem)] max-w-[66rem] pb-2 pt-[clamp(3.15rem,12.5vw,4.5rem)] md:mx-auto md:mt-4 md:w-full md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
+        <div className="relative -mx-2 mt-4 w-[calc(100%+1rem)] max-w-[66rem] pb-2 pt-[clamp(6.4rem,27vw,8rem)] md:mx-auto md:mt-4 md:w-full md:pt-[clamp(4.5rem,7.5vw,6.5rem)]">
           {/* Plane 2: Wireframe -> Solid Rising Monumental Wordmark (100% GPU transforms) */}
           <motion.div
             style={reduce ? undefined : { x: planeMidX, y: planeMidY }}
@@ -737,7 +737,7 @@ function Hero({
                     x: planeFrontX,
                   }
             }
-            className="absolute bottom-[1%] left-1/2 z-10 w-[clamp(5.85rem,25.5vw,8.25rem)] -translate-x-1/2 md:bottom-[5%] md:w-[clamp(12rem,17.5vw,16.5rem)]"
+            className="absolute bottom-[40%] left-[47.6%] z-10 w-[clamp(5.75rem,25.5vw,7.75rem)] -translate-x-1/2 md:bottom-[5%] md:left-1/2 md:w-[clamp(12rem,17.5vw,16.5rem)]"
           >
             <motion.div
               style={reduce ? undefined : { y: planeFrontY }}
